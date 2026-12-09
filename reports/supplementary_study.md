@@ -276,3 +276,35 @@ All other models are in `outlier_ext_calibration.csv` and `outlier_ext_summary.j
 - **JSON:** `outlier_ext_summary.json`
 - **Arrays:** `outlier_ext_oof.npz` (out-of-fold predictions, 10 repeats × 364 rows)
 - **Figures:** `figs_outlier/figA_*`, `figB1_*`, `figB2_*`, `figC1_*`, `figC2_*` (PDF and PNG)
+
+---
+
+# Methodology audit
+
+*Added in v0.5. These changes affect the main coursework pipeline (`src/`), not the outlier experiments.*
+
+**1. The range check moved inside the folds.**
+- *Before.* The 3×IQR fence on `material_flexibility` was fitted once on the whole training partition, and the flagged cells were set to missing before cross-validation. Each validation fold's own rows therefore helped set the fence used to clean it.
+- *After.* The fence is now a pipeline step (`common.FenceToNaN`) and is re-fitted on every training fold, bootstrap sample and re-split, like the imputer and the scaler.
+- *Effect.* All 254 settings × 50 folds were rerun. The fold AUCs are **identical** (largest absolute difference 0), as are the selection, threshold, test metrics, ablations, coefficients and bootstrap intervals. This is consistent with each fold's fence flagging exactly the same two cells. In principle the old approach leaked information; in practice the numbers are unchanged.
+
+**2. The 300 re-splits now fit their own cleaning.**
+- *Before.* `extra.py` applied the fence from *our* training partition to all 456 rows before drawing 300 alternative 80/20 splits.
+- *After.* Each re-split now fits its fence, imputer and scaler on its own 80 %.
+- *Effect.* The median (.974), the 5–95 % range and the result that our test AUC beats 96 % of re-splits are all unchanged.
+
+**3. Exploration is restricted to the training partition.**
+- *Before.* `eda.py` and `eda2.py` read all 456 rows, test labels included (for example, χ² tests and single-feature AUCs against `failure`). This conflicted with the "split first" claim.
+- *After.* Both scripts now use the training partition only.
+- *Effect.* Every decision that came out of exploration survives:
+  - The same two `material_flexibility` values are flagged.
+  - `inspection_window` and `inspector_id` still show no association with failure. Their χ² p-values on training rows only are .36 and .44, compared with .29 and .77 on all rows.
+  - Season is still strongly associated with failure (p ≈ 3 × 10⁻³⁵).
+  - The single-feature AUCs keep the same leading group: debris, asset density, precipitation and flexibility at .89–.92.
+- *Remaining caveat.* The original exploration *did* see the test labels. Every later choice matches what the training rows alone support, but the exploration itself cannot be undone.
+
+**4. Other fence hits are deliberate.** On the training partition the 3×IQR rule also flags:
+- 3 values of `structural_mass_ratio` (14.32–14.82, against a fence of 14.28). These sit just past the fence and continue the upper tail.
+- 27 values of `moisture_stress`, a skewed variable with 28 distinct values.
+
+Only `material_flexibility` is range-checked, because only its flagged values are isolated, impossible-looking and contradicted by a redundant partner.

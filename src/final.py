@@ -25,11 +25,12 @@ S = {}  # summary numbers for the poster
 # ------------------------------------------------------------------ data
 raw = C.load(data)
 tr_raw, te_raw = C.split(raw)
-fences = C.fit_fences(tr_raw)
-tr, fl_tr = C.clean(tr_raw, fences)
+fences = C.fit_fences(tr_raw)          # descriptive statistics only (poster numbers)
+tr, fl_tr = C.clean(tr_raw, fences)    # descriptive copy: errors -> NaN
 te, fl_te = C.clean(te_raw, fences)
-X, y = tr.drop(columns=[C.TARGET]), tr[C.TARGET].values
-Xte, yte = te.drop(columns=[C.TARGET]), te[C.TARGET].values
+# model inputs: typo map only; the range check is a pipeline step re-fitted on every training set
+X, y = C.clean(tr_raw, {})[0].drop(columns=[C.TARGET]), tr[C.TARGET].values
+Xte, yte = C.clean(te_raw, {})[0].drop(columns=[C.TARGET]), te[C.TARGET].values
 S["n_total"], S["n_train"], S["n_test"] = len(raw), len(tr), len(te)
 S["pos_total"], S["pos_train"], S["pos_test"] = int(raw.failure.sum()), int(y.sum()), int(yte.sum())
 S["fence_hi"] = fences["material_flexibility"][1]
@@ -208,7 +209,7 @@ season_te.to_csv(out / "season_test.csv", index=False)
 # what does the model predict for an identical 'median' block in each season?
 med = X.iloc[[0]].copy()
 for c in C.NUM:
-    med[c] = X[c].median()
+    med[c] = tr[c].median()  # median of the cleaned training values
 season_p = {}
 for s in ["winter", "spring", "autumn", "summer"]:
     med["inspection_season"] = s
@@ -242,7 +243,7 @@ for c in ["inspection_window", "inspector_id", "inspection_season"]:
 print({k: v for k, v in S.items() if k.startswith("chi2")}, "window err p", S["window_err_p"])
 
 # (f) a small tree for human-readable rules
-pt = C.mk(C.pre(scale=False), DecisionTreeClassifier(max_depth=2, min_samples_leaf=10, random_state=C.SEED)).fit(X, y)
+pt = C.mk(C.pre(scale=False, fence=True), DecisionTreeClassifier(max_depth=2, min_samples_leaf=10, random_state=C.SEED)).fit(X, y)
 names = list(pt.named_steps["pre"].get_feature_names_out())
 print("\ndepth-2 tree rules:\n", export_text(pt.named_steps["clf"], feature_names=names, show_weights=True))
 

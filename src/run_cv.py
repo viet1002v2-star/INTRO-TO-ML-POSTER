@@ -17,9 +17,7 @@ out.mkdir(parents=True, exist_ok=True)
 
 df = C.load(data)
 tr, te = C.split(df)
-fences = C.fit_fences(tr)
-tr, flagged_tr = C.clean(tr, fences)
-te, flagged_te = C.clean(te, fences)
+tr, _ = C.clean(tr, fences={})  # typo map only; the 3xIQR range check is fitted inside every fold
 X, y = tr.drop(columns=[C.TARGET]), tr[C.TARGET].values
 cv = C.cv_splitter(n_rep)
 scoring = {"auc": "roc_auc", "acc": "accuracy", "bacc": "balanced_accuracy", "f1": "f1"}

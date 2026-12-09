@@ -20,9 +20,9 @@ S = json.load(open(out / "summary.json"))
 raw = C.load(data)
 tr_raw, te_raw = C.split(raw)
 fences = C.fit_fences(tr_raw)
-tr, _ = C.clean(tr_raw, fences)
+tr, _ = C.clean(tr_raw, fences)   # descriptive copy (errors -> NaN)
 te, _ = C.clean(te_raw, fences)
-X, y = tr.drop(columns=[C.TARGET]), tr[C.TARGET].values
+X, y = C.clean(tr_raw, {})[0].drop(columns=[C.TARGET]), tr[C.TARGET].values  # model inputs
 cv = C.cv_splitter(10)
 folds = np.load(out / "cv_fold_auc.npy")
 res = pd.read_csv(out / "cv_results.csv")
@@ -32,12 +32,14 @@ S["cv_fold_auc_min"], S["cv_fold_auc_max"] = float(fa.min()), float(fa.max())
 S["cv_frac_folds_ge_test"] = float((fa >= S["test"]["auc"]).mean())
 print("chosen fold AUCs: min %.3f max %.3f; share >= test AUC: %.2f" % (fa.min(), fa.max(), S["cv_frac_folds_ge_test"]))
 
-# 1) how lucky was our test split? 300 alternative stratified 80/20 splits, same pipeline, fixed C=1
-clean_all, _ = C.clean(raw, fences)
+# 1) how lucky was our test split? 300 alternative stratified 80/20 splits, same pipeline, fixed C=1.
+# Each re-split fits its own range-check fence, median imputer and scaler on its own 80 % (v0.6 fix:
+# previously the fence came from OUR training partition and was applied to all 456 rows).
+clean_all, _ = C.clean(raw, {})
 aucs = []
 for s in range(300):
     a, b = train_test_split(clean_all, test_size=0.2, stratify=clean_all[C.TARGET], random_state=1000 + s)
-    m = C.mk(C.pre(), C.lr(1.0)).fit(a.drop(columns=[C.TARGET]), a[C.TARGET])
+    m = C.mk(C.pre(fence=True), C.lr(1.0)).fit(a.drop(columns=[C.TARGET]), a[C.TARGET])
     aucs.append(roc_auc_score(b[C.TARGET], m.predict_proba(b.drop(columns=[C.TARGET]))[:, 1]))
 aucs = np.array(aucs)
 S["split_auc_median"] = float(np.median(aucs))
@@ -60,11 +62,12 @@ mini = {}
 for name, num in [("season + surface_debris", ["surface_debris"]),
                   ("season + asset_density", ["asset_density"]),
                   ("season + debris + asset_density", ["surface_debris", "asset_density"])]:
-    r = cross_validate(C.mk(C.pre(num=num), C.lr(1.0)), X, y, cv=cv, scoring="roc_auc", n_jobs=2)
+    r = cross_validate(C.mk(C.pre(num=num, fence=True), C.lr(1.0)), X, y, cv=cv, scoring="roc_auc", n_jobs=2)
     mini[name] = (r["test_score"].mean(), r["test_score"].std(ddof=1))
 # season + PC1
 from sklearn.compose import ColumnTransformer
-pc_pre = ColumnTransformer([("num", Pipeline([("imp", C.SimpleImputer(strategy="median")),
+pc_pre = ColumnTransformer([("num", Pipeline([("fence", C.FenceToNaN((C.NUM.index("material_flexibility"),))),
+                                               ("imp", C.SimpleImputer(strategy="median")),
                                                ("sc", C.StandardScaler()), ("pca", PCA(n_components=1))]), C.NUM),
                             ("cat", C._cat_pipe(), C.CAT)])
 r = cross_validate(C.mk(pc_pre, C.lr(1.0)), X, y, cv=cv, scoring="roc_auc", n_jobs=2)

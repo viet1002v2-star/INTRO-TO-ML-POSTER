@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.0: Methodology corrections
+- The 3×IQR range check is now a pipeline step (`common.FenceToNaN`) fitted on each training fold, bootstrap sample and re-split. Before, it was fitted once on the training partition.
+- `extra.py`: each of the 300 re-splits fits its own cleaning.
+- `eda.py` and `eda2.py` explore the training partition only. Before, they read all 456 rows.
+- The results were regenerated: all coursework numbers are unchanged (254 × 50 fold AUCs identical). Every decision taken during exploration holds on training rows alone.
+
 ## v0.4.0: Outlier extension (retrospective import)
 - Adds the DELETE condition, calibration (Brier, log-loss, reliability diagrams computed per repeat) and a controlled redundancy ablation with synthetic corruption.
 

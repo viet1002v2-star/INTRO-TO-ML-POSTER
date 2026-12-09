@@ -10,7 +10,7 @@ import common as C
 warnings.filterwarnings("ignore")
 data, out = sys.argv[1], Path(sys.argv[2])
 raw = C.load(data); tr_raw, _ = C.split(raw)
-tr, _ = C.clean(tr_raw, C.fit_fences(tr_raw))
+tr, _ = C.clean(tr_raw, {})   # typo map only; range check is fitted inside each fit (C.pre(fence=True))
 X, y = tr.drop(columns=[C.TARGET]), tr[C.TARGET].values
 n = len(y)
 
@@ -31,7 +31,7 @@ rep = d.reshape(10, 5).mean(axis=1)
 print(f"  per-repeat mean diffs: min {rep.min():+.4f} max {rep.max():+.4f}, L1 ahead in {np.sum(rep>0)}/10 repeats")
 
 # ---- 2. bootstrap coefficient stability on identical resamples
-m1 = C.mk(C.pre(), C.lr(1.0, l1=True)); m2 = C.mk(C.pre(), C.lr(1.0))
+m1 = C.mk(C.pre(fence=True), C.lr(1.0, l1=True)); m2 = C.mk(C.pre(fence=True), C.lr(1.0))
 names = list(clone(m2).fit(X, y).named_steps["pre"].get_feature_names_out())
 B = 1000; rng = np.random.default_rng(7); W1, W2 = [], []
 for b in range(B):

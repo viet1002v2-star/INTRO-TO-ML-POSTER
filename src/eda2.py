@@ -1,5 +1,6 @@
 """Second EDA pass: single-feature AUCs, season vs numeric signal, group tests."""
 import sys
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -12,7 +13,11 @@ from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.tree import DecisionTreeClassifier
 
-df = pd.read_csv(sys.argv[1])
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C
+# v0.6: explore the TRAINING partition only (the original version read all 456 rows,
+# so test labels were visible during exploration)
+df, _test_untouched = C.split(C.load(sys.argv[1]))
 df["inspection_season"] = df["inspection_season"].replace({"sumer": "summer"})
 df["inspection_window"] = df["inspection_window"].replace({"morni7ng": "morning"})
 df.loc[df.material_flexibility > 60, "material_flexibility"] = np.nan

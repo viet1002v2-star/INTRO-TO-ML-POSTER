@@ -1,13 +1,17 @@
 """Quick EDA of urbandata.csv: types, missingness, typos, outliers, group effects."""
 import sys
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
 pd.set_option("display.width", 200)
 pd.set_option("display.max_columns", 50)
 
-path = sys.argv[1]
-df = pd.read_csv(path)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C
+# v0.6: explore the TRAINING partition only (the original version read all 456 rows,
+# so test labels were visible during exploration)
+df, _test_untouched = C.split(C.load(sys.argv[1]))
 print("shape", df.shape)
 print(df.dtypes)
 print("\n--- missing per column")
