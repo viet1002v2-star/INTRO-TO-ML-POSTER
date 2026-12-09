@@ -1,3 +1,4 @@
+"""Shared pieces: loading, rule-based cleaning, split, preprocessors, experiment grid."""
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split, RepeatedStratifiedKFold
@@ -22,7 +23,7 @@ NUM = ["material_flexibility", "structural_mass_ratio", "recent_precipitation",
 CAT = ["inspection_season"]
 TYPO_MAP = {"inspection_season": {"sumer": "summer"},
             "inspection_window": {"morni7ng": "morning"}}
-RANGE_CHECKED = ["material_flexibility"] 
+RANGE_CHECKED = ["material_flexibility"]  # the histogram-detected error
 
 
 def load(path):
@@ -30,12 +31,13 @@ def load(path):
 
 
 def split(df):
-    """Stratified 80/20 train/test split."""
+    """Stratified 80/20 train/test split, done BEFORE any data-driven cleaning decision."""
     tr, te = train_test_split(df, test_size=0.2, stratify=df[TARGET], random_state=SEED)
     return tr.copy(), te.copy()
 
 
 def fit_fences(train, cols=RANGE_CHECKED, k=3.0):
+    """Q1 - k*IQR / Q3 + k*IQR fences learned on the training partition only."""
     out = {}
     for c in cols:
         q1, q3 = train[c].quantile([0.25, 0.75])
@@ -44,6 +46,8 @@ def fit_fences(train, cols=RANGE_CHECKED, k=3.0):
 
 
 def clean(df, fences):
+    """Deterministic fixes: typo map for categoricals, out-of-fence values -> NaN.
+    NaNs are imputed later inside each model pipeline (median fitted on training folds)."""
     df = df.copy()
     for c, m in TYPO_MAP.items():
         df[c] = df[c].str.strip().str.lower().replace(m)
@@ -59,6 +63,7 @@ def cv_splitter(n_repeats=10):
     return RepeatedStratifiedKFold(n_splits=5, n_repeats=n_repeats, random_state=SEED)
 
 
+# ---------------------------------------------------------------- preprocessors
 def _num_pipe(scale=True, spline=False):
     steps = [("imp", SimpleImputer(strategy="median"))]
     if spline:
@@ -88,6 +93,7 @@ def mk(pre_, est):
     return Pipeline([("pre", pre_), ("clf", est)])
 
 
+# ---------------------------------------------------------------- experiment grid
 def lr(C, l1=False):
     if l1:
         return LogisticRegression(C=C, l1_ratio=1.0, solver="saga", max_iter=20000, tol=1e-5)
@@ -95,12 +101,14 @@ def lr(C, l1=False):
 
 
 def experiments():
+    """Return list of dicts: family, sweep, label, params, pipeline."""
     E = []
 
     def add(family, sweep, params, pipe):
         label = family + " | " + ", ".join(f"{k}={v}" for k, v in params.items())
         E.append(dict(family=family, sweep=sweep, label=label, params=params, pipe=pipe))
 
+    # --- baselines
     add("Baseline", "majority", {"strategy": "prior"},
         mk(pre(), DummyClassifier(strategy="prior")))
     add("Baseline", "season-only LR", {"features": "season"},
@@ -120,7 +128,7 @@ def experiments():
                     mk(pre(scale=False), DecisionTreeClassifier(criterion=crit, max_depth=d,
                                                                min_samples_leaf=leaf, random_state=SEED)))
 
-    # --- neural network
+    # --- neural network (MLP, L-BFGS suits small data)
     for act in ["relu", "tanh"]:
         for h in [(1,), (2,), (4,), (8,), (16,), (32,), (16, 8)]:
             for a in [1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 30.0]:

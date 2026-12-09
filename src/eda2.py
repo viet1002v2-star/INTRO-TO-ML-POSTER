@@ -1,3 +1,4 @@
+"""Second EDA pass: single-feature AUCs, season vs numeric signal, group tests."""
 import sys
 import numpy as np
 import pandas as pd

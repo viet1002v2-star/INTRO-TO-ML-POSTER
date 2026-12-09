@@ -1,3 +1,4 @@
+"""Quick EDA of urbandata.csv: types, missingness, typos, outliers, group effects."""
 import sys
 import numpy as np
 import pandas as pd
