@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0: Outlier sensitivity study (retrospective import)
+- Compares RAW, CLEAN, DROP and CLIP across 5 models on paired folds (Nadeau–Bengio tests with Holm correction).
+- Adds coefficient stability, correlation and PCA, a synthetic stress test and a mechanism check.
+- Paths were adapted to the repository layout; the code and outputs are otherwise as produced.
+
 ## v0.2.0: L1 vs L2 (retrospective import)
 - Adds a paired corrected test of L1 vs L2 logistic regression and coefficient stability over 1000 shared bootstraps.
 
