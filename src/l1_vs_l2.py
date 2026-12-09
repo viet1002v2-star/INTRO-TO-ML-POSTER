@@ -1,5 +1,3 @@
-"""Paired CV comparison and bootstrap coefficient stability: L1 vs L2 logistic regression (C=1).
-Usage: python -I l1_vs_l2.py data.csv outdir"""
 import sys, json, warnings
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -14,7 +12,6 @@ tr, _ = C.clean(tr_raw, C.fit_fences(tr_raw))
 X, y = tr.drop(columns=[C.TARGET]), tr[C.TARGET].values
 n = len(y)
 
-# ---- 1. paired fold differences (same 50 folds), Nadeau-Bengio corrected t
 res = pd.read_csv(out / "cv_results.csv"); F = np.load(out / "cv_fold_auc.npy")
 i1 = res.index[res.label == "LogReg-L1 | C=1"][0]; i2 = res.index[res.label == "LogReg-L2 | C=1"][0]
 d = F[i1] - F[i2]; k = len(d); r = (n / 5) / (n - n / 5)
@@ -26,11 +23,9 @@ rho = np.corrcoef(F[i1], F[i2])[0, 1]
 print(f"paired d = L1-L2: mean {d.mean():+.4f}, sd {d.std(ddof=1):.4f}, corr(AUC_L1,AUC_L2) = {rho:.3f}")
 print(f"  L1 better in {np.mean(d>0)*100:.0f}% of folds, tie {np.mean(d==0)*100:.0f}%")
 print(f"  naive SE {naive_se:.4f} | corrected SE {corr_se:.4f} | t {t:.2f} | p {p:.3f} | 95% CI [{ci[0]:+.4f}, {ci[1]:+.4f}]")
-# per-repeat means (10 repeats)
 rep = d.reshape(10, 5).mean(axis=1)
 print(f"  per-repeat mean diffs: min {rep.min():+.4f} max {rep.max():+.4f}, L1 ahead in {np.sum(rep>0)}/10 repeats")
 
-# ---- 2. bootstrap coefficient stability on identical resamples
 m1 = C.mk(C.pre(), C.lr(1.0, l1=True)); m2 = C.mk(C.pre(), C.lr(1.0))
 names = list(clone(m2).fit(X, y).named_steps["pre"].get_feature_names_out())
 B = 1000; rng = np.random.default_rng(7); W1, W2 = [], []
@@ -42,7 +37,7 @@ W1, W2 = np.array(W1), np.array(W2)
 full1 = clone(m1).fit(X, y).named_steps["clf"].coef_.ravel()
 full2 = clone(m2).fit(X, y).named_steps["clf"].coef_.ravel()
 eps = 1e-8
-def sign_cons(W):  # share of resamples agreeing with the majority non-zero sign
+def sign_cons(W): 
     s = np.sign(np.where(np.abs(W) < eps, 0, W))
     return np.maximum((s > 0).mean(0), (s < 0).mean(0))
 rows = []
@@ -59,13 +54,11 @@ pd.set_option("display.width", 220)
 print("\nper-coefficient (B=1000 identical bootstrap samples):")
 print(T.round(3).to_string(index=False))
 num = T.feature.isin([c for c in C.NUM])
-# selected-set stability for L1 (numeric features), Jaccard between resamples
 S = np.abs(W1[:, :len(C.NUM)]) > eps
 J = []
 for a in range(200):
     for b in range(a + 1, 200):
         u = (S[a] | S[b]).sum(); J.append((S[a] & S[b]).sum() / u if u else 1)
-# rank stability: how often each method ranks the same feature #1 among numerics (by |coef|)
 top1 = lambda W: pd.Series(np.array(C.NUM)[np.abs(W[:, :len(C.NUM)]).argmax(1)]).value_counts(normalize=True).round(3).to_dict()
 summary = dict(
     paired=dict(mean=d.mean(), sd=d.std(ddof=1), corr=rho, se_corrected=corr_se, t=t, p=p, ci=list(ci),
