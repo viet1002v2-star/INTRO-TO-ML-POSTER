@@ -1,0 +1,297 @@
+{
+ "n_total": 456,
+ "n_train": 364,
+ "n_test": 92,
+ "pos_total": 168,
+ "pos_train": 134,
+ "pos_test": 34,
+ "fence_hi": 43.71577729482934,
+ "flagged_train": 2,
+ "flagged_test": 0,
+ "flag_value": 91.1579130126406,
+ "mf_min": 24.9247646027265,
+ "mf_max_clean": 40.4529810930904,
+ "mf_median_train": 31.939874234624,
+ "mf_sd_clean": 2.716462359243579,
+ "missing_cells_total": 11,
+ "missing_by_col": {
+  "structural_mass_ratio": 1,
+  "recent_precipitation": 2,
+  "infrastructure_age": 4,
+  "vibration_exposure": 1,
+  "moisture_stress": 3
+ },
+ "n_configs": 254,
+ "n_fits_total": 12700,
+ "comparison": [
+  {
+   "family": "GradBoost",
+   "label": "GradBoost | learning_rate=0.3, max_depth=3, max_iter=300",
+   "auc": 0.9699993806515548,
+   "diff_vs_best": 0.0,
+   "p_corrected": NaN
+  },
+  {
+   "family": "NeuralNet",
+   "label": "NeuralNet | activation=tanh, hidden=2, alpha=1.0",
+   "auc": 0.9666065898674594,
+   "diff_vs_best": -0.0033927907840951453,
+   "p_corrected": 0.6343315924175538
+  },
+  {
+   "family": "LogReg-L1",
+   "label": "LogReg-L1 | C=1",
+   "auc": 0.964200421156943,
+   "diff_vs_best": -0.005798959494611697,
+   "p_corrected": 0.48937421989622787
+  },
+  {
+   "family": "LogReg-L2",
+   "label": "LogReg-L2 | C=1",
+   "auc": 0.9632751145794626,
+   "diff_vs_best": -0.006724266072092167,
+   "p_corrected": 0.41709811729075047
+  },
+  {
+   "family": "SVM-RBF",
+   "label": "SVM-RBF | C=1, gamma=0.1",
+   "auc": 0.9620519013997274,
+   "diff_vs_best": -0.007947479251827084,
+   "p_corrected": 0.2726561247006215
+  },
+  {
+   "family": "RandomForest",
+   "label": "RandomForest | max_features=sqrt, min_samples_leaf=1",
+   "auc": 0.96185618729097,
+   "diff_vs_best": -0.008143193360584696,
+   "p_corrected": 0.24854854328218232
+  },
+  {
+   "family": "SplineLR",
+   "label": "SplineLR | C=1",
+   "auc": 0.9606546513068251,
+   "diff_vs_best": -0.009344729344729377,
+   "p_corrected": 0.2572385675248812
+  },
+  {
+   "family": "NaiveBayes",
+   "label": "NaiveBayes | var_smoothing=1e-09",
+   "auc": 0.9559104422147898,
+   "diff_vs_best": -0.014088938436764531,
+   "p_corrected": 0.20785543763517875
+  },
+  {
+   "family": "kNN",
+   "label": "kNN | k=31, weights=distance",
+   "auc": 0.9555515297906604,
+   "diff_vs_best": -0.014447850860894356,
+   "p_corrected": 0.07435126437198492
+  },
+  {
+   "family": "DecisionTree",
+   "label": "DecisionTree | criterion=gini, max_depth=5, min_samples_leaf=10",
+   "auc": 0.9450737024650068,
+   "diff_vs_best": -0.02492567818654778,
+   "p_corrected": 0.02770442713341734
+  },
+  {
+   "family": "Baseline",
+   "label": "Baseline | features=season",
+   "auc": 0.8726966431314257,
+   "diff_vs_best": -0.09730273752012886,
+   "p_corrected": 5.020124022638744e-05
+  }
+ ],
+ "chosen_label": "LogReg-L2 | C=1",
+ "chosen_family": "LogReg-L2",
+ "chosen_params": {
+  "C": 1
+ },
+ "chosen_cv_auc": 0.9632751145794626,
+ "chosen_cv_sd": 0.0201011446238147,
+ "top_label": "GradBoost | learning_rate=0.3, max_depth=3, max_iter=300",
+ "top_cv_auc": 0.9699993806515548,
+ "top_cv_sd": 0.0171201974107783,
+ "oof_auc": 0.9634003893575601,
+ "threshold": 0.45945962441481036,
+ "test": {
+  "auc": 0.9964503042596349,
+  "acc": 0.967391304347826,
+  "bacc": 0.9619675456389452,
+  "sens": 0.9411764705882353,
+  "spec": 0.9827586206896551,
+  "prec": 0.9696969696969697,
+  "f1": 0.9552238805970149,
+  "mcc": 0.9298479577899943,
+  "brier": 0.03137062683626216,
+  "tn": 57,
+  "fp": 1,
+  "fn": 2,
+  "tp": 32
+ },
+ "test_at_05": {
+  "auc": 0.9964503042596349,
+  "acc": 0.967391304347826,
+  "bacc": 0.9619675456389452,
+  "sens": 0.9411764705882353,
+  "spec": 0.9827586206896551,
+  "prec": 0.9696969696969697,
+  "f1": 0.9552238805970149,
+  "mcc": 0.9298479577899943,
+  "brier": 0.03137062683626216,
+  "tn": 57,
+  "fp": 1,
+  "fn": 2,
+  "tp": 32
+ },
+ "test_auc_ci": [
+  0.9878296146044625,
+  1.0
+ ],
+ "majority_acc_test": 0.6304347826086957,
+ "feature_names": [
+  "num__material_flexibility",
+  "num__structural_mass_ratio",
+  "num__recent_precipitation",
+  "num__infrastructure_age",
+  "num__surface_debris",
+  "num__vibration_exposure",
+  "num__asset_density",
+  "num__moisture_stress",
+  "cat__inspection_season_autumn",
+  "cat__inspection_season_spring",
+  "cat__inspection_season_summer",
+  "cat__inspection_season_winter"
+ ],
+ "intercept": -1.2670349514155708,
+ "median_block_p": {
+  "winter": 0.03579584194351697,
+  "spring": 0.051337793328218584,
+  "autumn": 0.21082287067803837,
+  "summer": 0.6419706183572691
+ },
+ "age_by_season": {
+  "autumn": 68.3,
+  "spring": 66.6,
+  "summer": 76.8,
+  "winter": 62.1
+ },
+ "debris_by_season": {
+  "autumn": 9.22,
+  "spring": 9.15,
+  "summer": 9.79,
+  "winter": 8.88
+ },
+ "age_season_kw_p": 6.913399848943515e-12,
+ "inspector_err_p": 0.7442495329581083,
+ "inspector_err_range": [
+  0.0,
+  0.15789473684210525
+ ],
+ "oof_err_overall": 0.07692307692307693,
+ "window_err_p": 0.5316199448715124,
+ "chi2_p_inspection_window": 0.3589121018611994,
+ "chi2_p_inspector_id": 0.44396997430382645,
+ "chi2_p_inspection_season": 3.0669319922404273e-35,
+ "max_corr": 0.9714907726156147,
+ "corr_precip_density": 0.9295269877704992,
+ "corr_age_debris": 0.8410740048182336,
+ "corr_precip_mass": 0.8370840355692917,
+ "cv_fold_auc_min": 0.9098228663446055,
+ "cv_fold_auc_max": 0.998389694041868,
+ "cv_frac_folds_ge_test": 0.02,
+ "split_auc_median": 0.973630831643002,
+ "split_auc_p05": 0.9431795131845842,
+ "split_auc_p95": 0.9934330628803245,
+ "split_auc_pct_of_ours": 0.9633333333333334,
+ "pc1_var": 0.6542122592589797,
+ "minimal_models": {
+  "season + surface_debris": [
+   0.9644041867954911,
+   0.020997273370456173
+  ],
+  "season + asset_density": [
+   0.9588319088319089,
+   0.01986529684353259
+  ],
+  "season + debris + asset_density": [
+   0.9674129815434164,
+   0.019671348102524865
+  ],
+  "season + PC1 of 8 numeric": [
+   0.9645466369379412,
+   0.020066441978551643
+  ]
+ },
+ "threshold_tradeoff": [
+  {
+   "t": 0.2,
+   "sens": 0.9477611940298507,
+   "spec": 0.8608695652173913,
+   "prec": 0.7987421383647799,
+   "fp_per_100": 8.791208791208792,
+   "fn_per_100": 1.9230769230769231
+  },
+  {
+   "t": 0.3,
+   "sens": 0.9253731343283582,
+   "spec": 0.8826086956521739,
+   "prec": 0.8211920529801324,
+   "fp_per_100": 7.417582417582418,
+   "fn_per_100": 2.7472527472527473
+  },
+  {
+   "t": 0.4,
+   "sens": 0.8955223880597015,
+   "spec": 0.9130434782608695,
+   "prec": 0.8571428571428571,
+   "fp_per_100": 5.4945054945054945,
+   "fn_per_100": 3.8461538461538463
+  },
+  {
+   "t": 0.459,
+   "sens": 0.8805970149253731,
+   "spec": 0.9434782608695652,
+   "prec": 0.9007633587786259,
+   "fp_per_100": 3.5714285714285716,
+   "fn_per_100": 4.395604395604396
+  },
+  {
+   "t": 0.5,
+   "sens": 0.8507462686567164,
+   "spec": 0.9478260869565217,
+   "prec": 0.9047619047619048,
+   "fp_per_100": 3.2967032967032965,
+   "fn_per_100": 5.4945054945054945
+  },
+  {
+   "t": 0.6,
+   "sens": 0.8134328358208955,
+   "spec": 0.9608695652173913,
+   "prec": 0.923728813559322,
+   "fp_per_100": 2.4725274725274726,
+   "fn_per_100": 6.868131868131868
+  }
+ ],
+ "rule_train_bacc": 0.9077222582738482,
+ "test_misclassified": [
+  {
+   "inspection_season": "summer",
+   "surface_debris": 8.674,
+   "p": 0.343,
+   "failure": 1
+  },
+  {
+   "inspection_season": "autumn",
+   "surface_debris": 9.852,
+   "p": 0.404,
+   "failure": 1
+  },
+  {
+   "inspection_season": "summer",
+   "surface_debris": 8.841,
+   "p": 0.536,
+   "failure": 0
+  }
+ ]
+}

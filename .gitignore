@@ -1,0 +1,15 @@
+# data are not redistributed (see data/README.md)
+data/*.csv
+# Python
+__pycache__/
+*.pyc
+# run logs
+results/logs/
+# LaTeX build files (poster.pdf itself is committed)
+poster/*.aux
+poster/*.log
+poster/*.nav
+poster/*.out
+poster/*.snm
+poster/*.toc
+poster/*_pos.*
