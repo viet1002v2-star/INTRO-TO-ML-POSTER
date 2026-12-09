@@ -27,6 +27,7 @@ experiments/              supplementary study (training partition only; test set
   data_quality/           what the two 91.16 values are; median vs regression imputation
 results/                  every CSV / JSON / figure the scripts write
 reports/supplementary_study.md
+poster/                   poster source, generators, number checks, compiled PDF
 run_all.sh                rebuild everything from data/urbandata.csv
 ```
 
@@ -35,7 +36,7 @@ run_all.sh                rebuild everything from data/urbandata.csv
 ```
 pip install -r requirements.txt
 cp /path/to/urbandata.csv data/        # not redistributed, see data/README.md
-bash run_all.sh                        # or: main | outlier | quality
+bash run_all.sh                        # or: main | outlier | quality | poster
 ```
 
 About 6 minutes for `main` and 6.5 for `outlier` on 2 CPU cores. Every number is reproducible

@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.0.0: Final poster
+- Adds the coursework poster: `poster/poster_template.tex`, the generators (`figs.py`,
+  `model_table.py`, `build_poster.py`), `check_numbers.py` and the compiled `poster.pdf`.
+  - `check_numbers.py` recomputes every number on the poster from `results/` and asserts that it appears in the TeX source.
+  - Earlier poster drafts were not version-controlled. This is the final version.
+- Wording now matches the evidence:
+  - "ties the best" becomes "no family is significantly better";
+  - "season drives it" becomes "leans heavily on season";
+  - "not identifiable" is removed;
+  - "entry error" becomes "suspected entry error";
+  - "lucky split" becomes "optimistic split";
+  - "no inspector effect" becomes "no detectable inspector effect".
+- Content changes:
+  - Methodology states the fold-fitted range check and the Youden threshold.
+  - Data preparation adds the cross-feature check: debris implies 31.3 and 32.1, a residual above 90 SD.
+  - Insights adds the outlier result: AUC .960 vs .963 (p = .64), but the coefficient goes from +.43 to −.03.
+  - Reference [8] (Tukey 1977) is added.
+- `run_all.sh` gains a `poster` stage.
+
 ## v0.7.0: Reproducibility audit
 - Adds `run_all.sh` (rebuilds every result from `data/urbandata.csv`), a pinned `requirements.txt` and a full README.
 - A clean rerun from a fresh checkout reproduces the whole coursework pipeline and all LR-L2, DT, NN and GB results exactly.

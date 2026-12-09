@@ -1,0 +1,21 @@
+\multicolumn{6}{@{}l}{\textbf{Logistic regression}} & \multicolumn{3}{r@{}}{L2 \textbf{.963}\,$\pm$\,.020}\\
+\quad $C$ & .001 & .01 & .1 & \textbf{1} & 10 & 100 & 1000 & \\
+\quad L2 penalty & .933 & .940 & .958 & \textbf{.963} & .961 & .960 & .960 & \\
+\quad L1 penalty & -- & .587 & .956 & \textbf{.964} & .961 & .960 & -- & \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Decision tree (Gini)}} & \multicolumn{3}{r@{}}{best \textbf{.945}\,$\pm$\,.028}\\
+\quad max depth & 1 & 2 & 3 & 4 & \textbf{5} & 6 & 8 & $\infty$\\
+\quad AUC & .843 & .912 & .943 & .944 & \textbf{.945} & .942 & .942 & .942\\
+\quad min leaf & 1 & 5 & \textbf{10} & 20 & 40 &  &  & \\
+\quad AUC & .877 & .925 & \textbf{.945} & .940 & .912 &  &  & \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Neural net (MLP, tanh, L-BFGS)}} & \multicolumn{3}{r@{}}{best \textbf{.967}\,$\pm$\,.018}\\
+\quad hidden units & 1 & \textbf{2} & 4 & 8 & 16 & 32 & 16-8 & \\
+\quad AUC & .959 & \textbf{.967} & .964 & .963 & .964 & .964 & .951 & \\
+\quad L2 $\alpha$ & $10^{-4}$ & $10^{-3}$ & .01 & .1 & \textbf{1} & 10 & 30 & \\
+\quad AUC & .957 & .959 & .959 & .961 & \textbf{.967} & .960 & .946 & \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Extra learners}\enspace best CV AUC (settings tried)}\\
+\quad Grad.\ boosting & \multicolumn{3}{l}{.970 (24)} & \multicolumn{3}{l}{Random forest} & \multicolumn{2}{r@{}}{.962 (9)}\\
+\quad SVM, RBF & \multicolumn{3}{l}{.962 (12)} & \multicolumn{3}{l}{Spline LR} & \multicolumn{2}{r@{}}{.961 (4)}\\
+\quad $k$-NN & \multicolumn{3}{l}{.956 (12)} & \multicolumn{3}{l}{Naive Bayes} & \multicolumn{2}{r@{}}{.956 (1)}\\

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild every result, figure and the poster from data/urbandata.csv.
-# Usage: bash run_all.sh [main|outlier|quality|all]   (default: all)
+# Usage: bash run_all.sh [main|outlier|quality|poster|all]   (default: all)
 # Runtime on 2 CPU cores: main ~15 min, outlier ~10 min, the rest < 2 min.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,5 +29,17 @@ fi
 if [[ $STAGE == all || $STAGE == quality ]]; then
   py experiments/data_quality/data_quality.py "$DATA" "$OUT"
   py experiments/data_quality/imputation_check.py "$DATA" "$OUT"
+fi
+if [[ $STAGE == all || $STAGE == poster ]]; then
+  py poster/figs.py "$DATA" "$OUT"
+  py poster/model_table.py "$OUT"
+  python -I poster/build_poster.py poster/poster_template.tex "$OUT/model_table_rows.tex" poster/poster.tex
+  mkdir -p poster/figs && cp "$OUT"/figs/*.pdf poster/figs/
+  python -I poster/check_numbers.py "$OUT" poster/poster.tex
+  if command -v pdflatex >/dev/null; then
+    (cd poster && pdflatex -interaction=nonstopmode -halt-on-error poster.tex > /dev/null) && echo "poster/poster.pdf built"
+  else
+    echo "pdflatex not found: compile poster/poster.tex yourself"
+  fi
 fi
 echo "done: $STAGE"

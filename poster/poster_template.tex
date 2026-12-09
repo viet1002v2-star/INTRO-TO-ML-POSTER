@@ -1,0 +1,235 @@
+% !TEX program = pdflatex
+% =============================================================================
+%  Infrastructure-failure poster -- A3 portrait (297 x 420 mm), 12 pt text.
+%  Build:  pdflatex poster.tex   (figs/ must sit next to this file)
+%  The two figures were drawn at their printed size with 12 pt labels, so they
+%  are included at natural size: do not add width=..., or their text stops
+%  being 12 pt.
+%  Vertical rhythm is set by the length knobs below (\sectiongap, \titlegap,
+%  \rulegap, \rowfix). After editing text, `python3 layout_check.py poster.tex`
+%  prints where every section starts and ends (mm); keep the last one < 410.
+% =============================================================================
+\documentclass[12pt]{beamer}
+\usepackage[size=custom,width=29.7,height=42,scale=1.0]{beamerposter}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{microtype}
+
+% ---- 12 pt everywhere (beamerposter's own scale would give ~25 pt) ----------
+\newcommand{\posterfontsizes}{%
+  \renewcommand{\tiny}{\fontsize{12}{14.5}\selectfont}%
+  \renewcommand{\scriptsize}{\fontsize{12}{14.5}\selectfont}%
+  \renewcommand{\footnotesize}{\fontsize{12}{14.5}\selectfont}%
+  \renewcommand{\small}{\fontsize{12}{14.5}\selectfont}%
+  \renewcommand{\normalsize}{\fontsize{12}{14.5}\selectfont}%
+  \renewcommand{\large}{\fontsize{14.4}{17.5}\selectfont}%
+  \renewcommand{\Large}{\fontsize{17.28}{21}\selectfont}%
+  \renewcommand{\LARGE}{\fontsize{20.74}{25}\selectfont}%
+  \renewcommand{\huge}{\fontsize{24.88}{30}\selectfont}%
+  \renewcommand{\Huge}{\fontsize{29.86}{36}\selectfont}}
+\posterfontsizes
+\AtBeginDocument{\posterfontsizes\normalsize}
+
+% ---- spacing knobs (all vertical rhythm lives here) ---------------------------
+\newlength{\sectiongap}\setlength{\sectiongap}{5mm}    % above every section title
+\newlength{\titlegap}\setlength{\titlegap}{1.4mm}      % section title -> rule
+\newlength{\rulegap}\setlength{\rulegap}{1.2mm}        % rule -> content (+\parskip)
+\newlength{\rowfix}\setlength{\rowfix}{1.9mm}         % beamer columns start a bit high; evens out row gaps
+\setlength{\abovetopsep}{0.8mm}                        % booktabs: air above \toprule
+\setlength{\belowbottomsep}{0.8mm}                     % booktabs: air below \bottomrule
+\makeatletter
+\def\@listi{\leftmargin\leftmargini \topsep 2.6mm \partopsep 0pt \parsep 0pt \itemsep 1mm}
+\let\@listI\@listi
+\makeatother
+
+% ---- plain look: white page, dark text, one muted accent --------------------
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{2B4C7E}
+\definecolor{muted}{HTML}{55606E}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{block title}{fg=accent}
+\setbeamercolor{block body}{fg=ink}
+\setbeamerfont{block title}{size=\Large,series=\bfseries}
+\setbeamerfont{block body}{size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamersize{text margin left=12mm,text margin right=12mm}
+
+\setbeamertemplate{block begin}{%
+  \par\vspace{\sectiongap}%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle\par}%
+  \vspace{\titlegap}{\color{accent}\hrule height 0.6pt}\vspace{\rulegap}%
+  \usebeamerfont{block body}\usebeamercolor[fg]{block body}\raggedright}
+\setbeamertemplate{block end}{\par}
+
+\newcommand{\vn}[1]{\textit{#1}}           % variable names
+
+\begin{document}
+\begin{frame}[t]
+\setlength{\parskip}{1.4mm}\setlength{\parindent}{0pt}
+\vspace*{4.5mm}
+
+% ================================================================ title band
+{\large\bfseries Student number: 30066555}\hfill
+{\large\color{muted}urbandata.csv\enspace$\cdot$\enspace 456 city blocks\enspace$\cdot$\enspace 11 candidate inputs}\par
+\vspace{1.5mm}
+{\fontsize{28}{34}\selectfont\bfseries Predicting localised infrastructure failure\par}
+\vspace{1.5mm}
+{\color{muted}\textbf{TL;DR}\enspace No learner family is significantly better than plain logistic regression, which catches
+32 of 34 held-out failures but leans heavily on season.\par}
+\vspace{2mm}{\color{accent}\hrule height 1.2pt}
+
+% ================================================================ 1 methodology (full width)
+\begin{block}{1\quad Methodology}
+\vspace{1.4mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{enumerate}
+\item Target \vn{failure} is 37\,\% positive, so models are compared by ROC AUC; accuracy would
+  score ``never fails'' 63\,\%~[3].
+\item \textbf{Split first}, stratified 80/20: \textbf{train 364} rows (134 failures), \textbf{test 92}
+  (34), untouched until step~6~[2].
+\item Typos fixed by rule; range check~[8], imputation, scaling and one-hot coding are
+  re-fitted inside every CV fold.
+\end{enumerate}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{enumerate}\setcounter{enumi}{3}
+\item \textbf{Train / validate:} stratified 5-fold CV $\times$\,10 repeats on train (fit on
+  $\approx$\,291, validate on 73 rows; 50 AUCs per setting)~[1].
+\item 254 settings, 9 families (scikit-learn~[7]); keep the most interpretable setting not
+  significantly worse than the best~[4,\,5]; $t$ maximises Youden's $J$ out-of-fold~[6].
+\item Refit on all 364 training rows $\Rightarrow$ \textbf{one} test evaluation.
+\end{enumerate}
+\end{column}
+\end{columns}
+\end{block}
+
+% ================================================================ 2 | 3
+\vspace{\rowfix}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{block}{2\quad Data understanding}
+{\setlength{\tabcolsep}{4pt}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+\textbf{Input variable} & \textbf{Treated as} & \textbf{Use?}\\
+\midrule
+inspector\_id            & categorical (ID)       & no, an ID\\
+material\_flexibility    & numeric, continuous    & yes\\
+structural\_mass\_ratio  & numeric, continuous    & yes\\
+recent\_precipitation    & numeric, continuous    & yes\\
+infrastructure\_age      & numeric, continuous    & yes\\
+surface\_debris          & numeric, continuous    & yes\\
+vibration\_exposure      & numeric, continuous    & yes\\
+asset\_density           & numeric, continuous    & yes\\
+inspection\_season       & categorical, 4 levels  & yes, one-hot\\
+inspection\_window       & categorical, 3 levels  & no, logistics\\
+moisture\_stress         & numeric, discrete      & yes\\
+\bottomrule
+\end{tabular*}\par}
+\textbf{Consequence:} one-hot coding gives each season its own effect, not an invented order;
+without season, CV AUC falls .963\,$\to$\,.927 (see 6).
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{block}{3\quad Data preparation}
+{\centering\includegraphics{figs/hist_material_flexibility.pdf}\par}
+Isolated bar at 91.2: 2 rows past the Q3\,+\,3\,IQR fence (43.7; other 362 values
+24.9--40.5). Their \vn{surface\_debris} ($r$\,=\,.97) implies 31.3 and 32.1, a ${>}\,90$\,SD
+residual; other fields mid-range $\Rightarrow$ suspected entry error.\par
+\textbf{Cleaning operation:} per fold, values past that fold's fence are set to missing, then
+median-imputed. Correlation with \vn{failure}: .30\,$\to$\,.65. Typos \vn{sumer},
+\vn{morni7ng} fixed; 11 empty cells imputed.
+\end{block}
+\end{column}
+\end{columns}
+
+% ================================================================ 4 + 7 | 5 + 6
+\vspace{\rowfix}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{minipage}[t]{\linewidth}
+\begin{block}{4\quad Modelling: mean CV AUC (50 folds)}
+{\setlength{\tabcolsep}{3pt}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{8}{r}@{}}
+\toprule
+%%MODEL_ROWS%%
+\bottomrule
+\end{tabular*}\par}
+\textbf{Choosing values:} log grids for penalties ($C$, $\alpha$), capacity grids from under- to
+over-fitting, widened until the best (bold) was inside.\par
+\textbf{Final solution:} L2 logistic regression, $C$\,=\,1, refit on all 364 training rows.
+\textbf{Test:} AUC .996 (95\,\% CI .988--1), accuracy .967, balanced accuracy .962,
+sensitivity .941, specificity .983, precision .970, F1 .955. Optimistic split: .996 beats 96\,\% of
+300 re-splits (median .974).
+\end{block}
+\begin{block}{7\quad References\hfill\normalsize\mdseries\color{muted}all figures and tables: own work}
+[1]~Kohavi (1995) A study of cross-validation and bootstrap for accuracy estimation and
+model selection. \emph{IJCAI}, 1137--1144.\enspace
+[2]~Cawley \& Talbot (2010) On over-fitting in model selection and subsequent selection bias
+in performance evaluation. \emph{JMLR} 11, 2079--2107.\enspace
+[3]~Fawcett (2006) An introduction to ROC analysis. \emph{Pattern Recognit.\ Lett.}
+27, 861--874.\enspace
+[4]~Nadeau \& Bengio (2003) Inference for the generalization error. \emph{Mach.~Learn.} 52, 239--281.\enspace
+[5]~Rudin (2019) Stop explaining black box machine learning models for high stakes
+decisions and use interpretable models instead. \emph{Nat.\ Mach.\ Intell.} 1, 206--215.\enspace
+[6]~Youden (1950) Index for rating diagnostic tests. \emph{Cancer} 3, 32--35.\enspace
+[7]~Pedregosa et al. (2011) Scikit-learn: machine learning in Python. \emph{JMLR} 12,
+2825--2830.\enspace
+[8]~Tukey (1977) \emph{Exploratory Data Analysis}. Addison-Wesley.
+\end{block}
+\end{minipage}
+\end{column}
+% ---------------------------------------------------------------- right
+\begin{column}{0.48\textwidth}
+\begin{minipage}[t]{\linewidth}
+\begin{block}{5\quad Results and errors}
+\textbf{Choice:} boosting led CV (.970), but none of the top 6 families differs significantly
+(corrected $t$-test~[4], $p>.2$), so the most interpretable is chosen~[5]. \textbf{L2 over L1:}
+$\Delta$AUC $+.001$, $p$\,=\,.50 corrected (naive: .02); L2 keeps the sign of debris and
+asset density in 99\,\% of 1000 bootstraps.\par
+{\centering\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.15}%
+\begin{tabular}{@{}lccl@{}}
+\toprule
+test set ($n$\,=\,92, $t$\,=\,.46) & pred.\ OK & pred.\ fail & \\
+\midrule
+actual OK (58)   & \textbf{57} TN & 1 FP           & spec.\ .983\\
+actual fail (34) & 2 FN           & \textbf{32} TP & sens.\ .941\\
+\bottomrule
+\end{tabular}\par}
+\textbf{Usefulness:} 32 of 34 failures caught with 1 false alarm, so it can rank blocks for
+inspection; all 3 errors are borderline (risk .34--.54). Misses cost more than visits, so lower
+$t$: out-of-fold, $t$\,=\,.3 lifts sensitivity .88\,$\to$\,.93 for 7.4 vs 3.6 false alarms
+per 100 blocks.
+\end{block}
+\begin{block}{6\quad Insights}
+\begin{itemize}
+\item \textbf{Predictors.} Season dominates: one median block scores 4\,\% in winter, 64\,\% in
+  summer (a). The 8 measurements share one factor (PC1 = 65\,\% of variance, $r$ up to .97):
+  season + \vn{surface\_debris} alone reaches CV AUC .964.
+\item \textbf{Bias.} Summer blocks are older (age 77 vs 62 in winter,
+  $p<10^{-11}$): \vn{season} partly encodes \emph{who gets inspected when}. Errors follow:
+  4/15 sound summer blocks flagged, 3/11 spring failures missed; no detectable inspector effect
+  ($p$\,=\,.74).
+\item \textbf{Explainable?} Predictions yes, attributions less so. L1 and L2 agree on AUC
+  (fold $r$\,=\,.99) but L1's chosen features vary (Jaccard .62); keeping
+  the 2 errors barely moves CV AUC (.960 vs .963, $p$\,=\,.64) yet flips the
+  \vn{material\_flexibility} coefficient (+.43\,$\to$\,$-$.03 per SD). Debris and asset
+  density are stable predictors (b), not proven causes.
+\end{itemize}
+{\centering\includegraphics{figs/drivers.pdf}\par}
+\end{block}
+\end{minipage}
+\end{column}
+\end{columns}
+
+\end{frame}
+\end{document}
