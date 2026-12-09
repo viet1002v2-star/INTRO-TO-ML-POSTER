@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.4.0: Outlier extension (retrospective import)
+- Adds the DELETE condition, calibration (Brier, log-loss, reliability diagrams computed per repeat) and a controlled redundancy ablation with synthetic corruption.
+
 ## v0.3.0: Outlier sensitivity study (retrospective import)
 - Compares RAW, CLEAN, DROP and CLIP across 5 models on paired folds (Nadeau–Bengio tests with Holm correction).
 - Adds coefficient stability, correlation and PCA, a synthetic stress test and a mechanism check.

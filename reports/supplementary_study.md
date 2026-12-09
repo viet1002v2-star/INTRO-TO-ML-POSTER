@@ -104,10 +104,175 @@ This part is **synthetic.** Additional training rows, chosen at random and indep
 - **Only two real errors, in one variable, both on non-failure blocks.** Errors on failing blocks would be scored "correctly" high by the same extrapolation, so the sign of the harm depends on the labels.
 - **Hyper-parameters were tuned under CLEAN** in the main study. This slightly favours CLEAN, though no comparison favours it significantly.
 - **The corrected t-test is approximate,** and Holm over 30 tests is conservative. With AUC differences this small, power is low: the study can rule out large effects, not small ones.
-- **AUC only.** Calibration was not assessed. RAW's P ≈ 1 predictions on the corrupt rows would hurt log-loss or Brier more visibly.
+- **AUC only (in §§1–5).** Calibration was not assessed in the original study. Extension B below now covers it.
 - **Coefficients are per SD,** and the SD itself changes with the errors (5.12 RAW vs 2.71 CLEAN). Per-unit values are reported to keep comparisons honest.
 - **The stress test injects a single point mass at random rows.** Other corruption mechanisms (noise, scaling errors, label-dependent errors) could behave differently.
 
 ## Outputs
 
 `results/outlier_cv_results.csv`, `outlier_fold_auc.csv`, `outlier_pairwise_tests.csv` (30 tests: corrected and naive p, Holm, CIs), `outlier_coef_stability.csv`, `outlier_mechanism_folds.csv`, `outlier_stress_test.csv`, `outlier_summary.json`, `outlier_mechanism_summary.json`, `figs_outlier/fig1–fig5` (PDF and PNG).
+
+---
+
+# Extension: DELETE, calibration, and a redundancy ablation
+
+*Added after the original study. Code: `experiments/outlier_extension/outlier_extension.py` and `experiments/outlier_extension/outlier_ext_figures.py`. Nothing above this line was rerun or changed, except that the "AUC only" limitation now points here. As a consistency check, the extension reproduces the original RAW/CLEAN/CLIP/DROP per-fold AUCs to within 1.1 × 10⁻¹⁶. The held-out test set was not used.*
+
+**What is real and what is synthetic.**
+- **A and B use the real data.** These are the training partition, its two real errors, and the same 50 folds as above.
+- **C is synthetic.** It injects corruption into a cleaned copy of the data, so its numbers describe what *could* happen under an assumed error mechanism, not what happened in urbandata.
+
+## A. DELETE: removing whole rows (real data; Fig. A)
+
+**Condition.** Inside each training fold, the 3×IQR fence on `material_flexibility` is fitted, and every training row outside it is deleted. Validation rows are never deleted or modified. The models, hyperparameters, seeds and folds are the same as for the other four conditions.
+
+**What DELETE actually does.** The fence removed 2 rows in 34 of the 50 folds and 1 row in 12. In the other 4 folds both errors were already in validation. In the 16 folds where a corrupted row sits in validation, DELETE has trained on clean rows only, so it must extrapolate to 91.16 at scoring time. This is the same failure mechanism as §2, but now it is guaranteed rather than incidental.
+
+**Mean CV metrics, LR-L2.** (All models and metrics are in `outlier_ext_fold_metrics.csv`.)
+
+| | RAW | DELETE | CLEAN | CLIP | DROP |
+|---|---|---|---|---|---|
+| AUC | .9604 | .9556 | .9633 | .9634 | .9640 |
+| Brier | .0670 | .0708 | .0654 | .0653 | .0647 |
+| log-loss | .2500 | .2754 | .2350 | .2347 | .2331 |
+
+**Paired tests.** There are 10 condition pairs × 5 models = 50 tests per metric, with Holm correction within each metric.
+
+- **No comparison is significant after correction, for any metric (0 of 150).** The smallest corrected p is .20, so every Holm-adjusted p is 1.0.
+- The uncorrected paired t-test would have declared 19, 21 and 15 of the 50 significant for AUC, Brier and log-loss. This is the fold-overlap inflation that the Nadeau–Bengio correction exists to remove.
+- **The largest effect is DELETE − CLEAN for LR-L2:** ΔAUC −.0076 (95 % CI −.0213 to .0061, p = .27); ΔBrier +.0053 (CI −.0037 to .0143); Δlog-loss +.040 (CI −.036 to .117).
+- **The effect is all in the folds with a corrupted row in validation.** In those 16 folds ΔAUC is −.0239: −.043 in the 4 folds with both errors in validation, and −.018 in the 12 folds with one.
+  - In the 4 folds with both errors in validation, the training rows *are* identical (there is nothing to delete or impute). All of the difference comes from how each pipeline treats the validation rows: CLEAN imputes them, DELETE passes 91.16 through.
+  - In the other 34 folds both errors are in training, and the training data is *not* the same. DELETE removes the 2 rows; CLEAN keeps them and imputes `material_flexibility`. The two pipelines still give nearly the same validation AUC (mean ΔAUC +.00002, largest single fold |.00084|). Equal AUC here does not mean equal training data.
+
+**Reading.** DELETE is *not* a safer version of CLEAN. Because it removes the only examples of the error value from training, the model has no reason to learn that 91.16 is unreliable. CLEAN, by contrast, has a pipeline step that intercepts the value at scoring time. Pointwise, DELETE is the worst condition for both LR models. The study cannot show that this difference is real (the CIs include 0). It can only show that no condition is detectably better than leaving the errors in.
+
+**What A does and does not isolate.** DELETE and CLEAN differ in two ways: (i) what happens to corrupted *training* rows (removed vs imputed), and (ii) whether a corrupted *validation* row is intercepted at scoring time (DELETE has no such step; CLEAN does). The comparison is between two complete pipelines. The near-zero difference in the 34 folds with no corrupted validation row suggests (i) matters little here, and the loss comes from (ii). But A was not designed to separate them; no DELETE-plus-scoring-fence variant was run.
+
+**Negative result.** Tree models (DT, GB) and NN are flat across all five conditions. For them, DELETE versus CLEAN differs by at most .0011 AUC.
+
+## B. Calibration (real data; Figs. B1, B2)
+
+**Discrimination and calibration are reported separately.**
+- AUC measures ranking only.
+- Brier and log-loss are proper scoring rules that mix ranking and calibration.
+- The calibration slope and intercept (logistic recalibration on logit p) and ECE (10 bins) measure calibration only.
+
+**Handling repeated predictions.** Every row is predicted once per CV repeat, which gives 10 out-of-fold predictions per row. Reliability curves, ECE, slope and intercept are therefore computed **within each repeat** (364 predictions, no row counted twice) and then summarised as mean ± SD across the 10 repeats. Predictions are never pooled across repeats into a single 3,640-point curve.
+
+| LR-L2 | RAW | DELETE | CLEAN | CLIP | DROP |
+|---|---|---|---|---|---|
+| calibration slope | 0.98 | 0.88 | 1.02 | 1.03 | 1.04 |
+| calibration intercept | −0.04 | −0.12 | 0.00 | 0.00 | 0.01 |
+| ECE | .033 | .035 | .031 | .032 | .029 |
+
+All other models are in `outlier_ext_calibration.csv` and `outlier_ext_summary.json`.
+
+**Findings.**
+
+1. **The corruption shows up in calibration more than in ranking.** DELETE pulls LR-L2's slope from about 1.0 down to 0.88 (intercept −0.12), meaning the model's predictions become too extreme. For LR-L1 the slope is 0.95. Neither shift is formally tested, and the AUC changes for the same models are small and non-significant (Experiment A).
+2. **The two corrupted rows explain this (Fig. B2).** Both rows are true non-failures.
+   - Under DELETE, LR-L2 gives them mean P(failure) = .979 (row 87) and .988 (row 235).
+   - Those two rows alone contribute 7.7 % and 7.1 % of LR-L2's total out-of-fold log-loss. They are 0.55 % of the rows.
+   - Under RAW the mean probabilities are .41 and .48, but in some repeats they reach P = 1.000.
+   - Under CLEAN and DROP they are ≤ .064.
+   - NN under DELETE gives means of .38 and .30. GB under RAW and CLIP reaches .99 on row 235 in one repeat.
+3. **An unexpected result: tree models are badly calibrated regardless of the errors.** DT and GB have a calibration slope of about 0.26–0.27 in *every* condition, including CLEAN.
+   - 65 % (DT) and 59 % (GB) of their out-of-fold predictions are exactly 0 or 1.
+   - This is why their log-loss (about 0.95 and 0.55) is far above the LR and NN models (about 0.23–0.28).
+   - Their absolute log-loss depends heavily on the 10⁻¹⁵ clipping constant used to avoid log(0). Only within-model differences between conditions are meaningful.
+   - This overconfidence comes from the model class and its hyperparameters, not from the outliers.
+
+**What not to conclude.** A lower AUC in a condition does not imply worse calibration, and the reverse holds too. GB has the best AUC in this study (.969–.970) and the worst calibration slope. None of the calibration differences between conditions were formally tested. The figures and tables are descriptive.
+
+## C. Redundancy ablation (SYNTHETIC; Figs. C1, C2)
+
+**The question, without assuming the answer.** Does having a near-duplicate of `material_flexibility` (namely `surface_debris`, r = .97) make LR-L2 less sensitive to corrupted `material_flexibility` values?
+
+**Design.**
+
+- **Reference data.** The training partition with its 2 real error rows removed (n = 362), so the only errors are the injected ones.
+  - Splits are regenerated with the same scheme (5 × 10, seed 42). They are therefore *not* the same splits as in A and B.
+  - All preprocessing is fitted on the training folds.
+- **Feature configurations.**
+  - F1: all features.
+  - F2: `season` + `material_flexibility` (no redundant partner).
+  - F3: F2 + `surface_debris`.
+- **Corruption.** The rates are 0.55 % (the real rate), 2 %, 5 %, 10 % and 20 %, each with 5 seeds. Corrupted rows are chosen at random, independently of the label, and set to 91.16. The masks are paired across configurations, so F1, F2 and F3 see exactly the same corrupted rows.
+- **Scenarios.**
+  - Train-only: corrupt training rows, score clean validation rows.
+  - Inference-only: train on clean rows, score corrupted validation rows.
+  - Both: corrupt training and validation rows.
+- **Outcome.** For each fold, the change in AUC, Brier and log-loss relative to that configuration's own uncorrupted baseline on the same fold.
+- **Tests.** Difference-in-differences tests compare the F3 change with the F2 change (does adding the redundant predictor help?) and the F1 change with the F3 change (does adding everything else help further?). Each uses a Nadeau–Bengio corrected t-test over the 50 folds (seed-averaged), with Holm correction over the 30 tests per metric.
+
+**Uncorrupted baselines.**
+
+| | AUC | Brier | log-loss | coef(mf) |
+|---|---|---|---|---|
+| F1 | .9627 | .0660 | .2380 | 0.46 |
+| F2 | .9591 | .0748 | .2538 | 2.13 |
+| F3 | .9635 | .0692 | .2396 | 0.51 |
+
+### Results
+
+**1. Training-time corruption: redundancy protects prediction.**
+
+- **F2 (no redundant partner).** Corruption costs 0.015 AUC at 0.55 % and 0.040 at 5 %. Brier rises by 0.021–0.056 and log-loss by 0.06–0.16.
+- **F3 and F1.** At every rate the AUC change is within ±0.0013 of baseline, and Brier and log-loss do not get worse.
+- **Tests, F3 vs F2.**
+  - Brier and log-loss: significant after Holm at every rate, in both train-only and both. For train-only log-loss at 5 %, the difference is −0.162 (CI −0.222 to −0.103).
+  - AUC: the CIs mostly exclude 0, but only "both" at 20 % survives Holm (p_holm = .046). Every other AUC comparison has p_holm ≥ .10.
+  - The AUC protection is therefore real in direction and consistent, but it is weaker evidence than the protection on the probability metrics.
+- **F1 vs F3 is never significant, for any metric, scenario or rate.** Once one redundant partner is present, the other six features add no measurable protection.
+
+**2. Inference-time corruption: redundancy does *not* protect ranking.**
+
+- All three configurations lose a lot of AUC. At 20 % the losses are F1 −0.116, F3 −0.124 and F2 −0.160.
+- F3 vs F2 is not significant for AUC or Brier at any rate after Holm.
+- It is significant only for log-loss, at rates ≥ 2 %. At 20 % the log-loss increase is +0.96 for F3 against +4.19 for F2.
+- **Mechanism.** Without corruption in training, the model has no reason to down-weight `material_flexibility`. A value of 91.16 therefore drives the logit regardless of what other features are present. Redundancy reduces how far the probabilities are pushed (smaller coefficient: 0.51 vs 2.13 per SD), but it does not stop corrupted rows being ranked among the failures.
+
+**3. Under training-time corruption, the explanation is rewritten whether or not redundancy is present (Fig. C2).**
+
+- Under train-only corruption the `material_flexibility` coefficient collapses in every configuration.
+  - F1: from 0.46 to 0.25× baseline already at 0.55 %, and about 0 from 2 % upward.
+  - F3: the same pattern.
+  - F2: from 2.13 to about 0.2 (0.1× baseline) from 5 % upward.
+- The coefficient is also very unstable: F2 at the real 0.55 % rate gives 1.62 ± 1.03 SD across folds and seeds.
+- So under training-time corruption, redundancy changes *what the corruption costs in prediction*, not *whether the explanation survives*. With a redundant partner, the model keeps its predictions by moving the weight onto `surface_debris`. That is the same substitution seen in the real data (§3 above), now reproduced under controlled corruption.
+
+**Unexpected behaviour.**
+- **F2's train-only AUC loss is not monotonic in the corruption rate.** It is largest at 5 % (−0.040) and smaller at 20 % (−0.030). This matches the non-monotonicity in §5: with more corrupted rows the fit learns to ignore the variable, while a few corrupted rows mostly cause extreme leverage.
+- **For F1 and F3, train-only corruption gives very slightly *lower* Brier and log-loss than baseline** (by about 0.001 and 0.003). This is within fold noise (see the CI bands in Fig. C1) and was not tested against 0. It should not be read as corruption helping.
+
+### Answer to the hypothesis
+
+**The hypothesis is partly supported:**
+- *Supported:* adding a redundant predictor reduced sensitivity to **training-time** corruption, clearly for Brier and log-loss, and in direction (with weaker formal evidence) for AUC.
+- *Not supported:* it did **not** reduce the loss in ranking from **inference-time** corruption. It only limited how extreme the probabilities became.
+- *Not supported:* it did **not** protect the coefficient-based explanation under **training-time** corruption. The `material_flexibility` coefficient collapsed in F1, F2 and F3 alike. (The "both" scenario uses the same training fits, so its coefficients are the same.)
+- *Not applicable to inference-only corruption:* there the model is fitted on clean rows, so the coefficients are by construction identical to the baseline. Coefficient stability is not what changes. What changes is each corrupted row's prediction and the contribution of `material_flexibility` to it (coefficient × corrupted standardised value). Feature contributions were not measured row by row, so the report makes no claim about them beyond the metric changes above.
+
+## Extension limitations
+
+- **C is synthetic and uses a single error mechanism.** That mechanism is a point mass at the observed error value, at rows chosen independently of the label. Label-dependent errors, noise or scaling errors could behave differently. The real data has only 2 errors, so C's higher rates are extrapolations, not observations.
+- **C uses a different reference sample and different splits from A and B** (n = 362 rather than 364, with regenerated folds). Its baselines are not directly comparable to the A/B numbers.
+- **C covers LR-L2 only,** because the explanation question concerns coefficients. Other models were not ablated.
+- **Hyperparameters were not re-tuned** for DELETE, for F2 or F3, or under corruption. They are the main study's choices, tuned under CLEAN with all features.
+- **Power in A is low.** The study can rule out large effects (LR-L2 CIs about ±0.014 AUC; others narrower), not small ones. "Not significant" here means the study could not detect a difference, not that there is none.
+- **Calibration metrics were computed on a single cross-validation design,** and slope and ECE differences were not formally tested.
+- **The DT and GB log-loss values depend on the clipping constant;** see B, point 3.
+
+## Extension outputs
+
+- **CSV:**
+  - `results/outlier_ext_fold_metrics.csv`: per-fold AUC, Brier and log-loss for 5 models × 5 conditions.
+  - `outlier_ext_pairwise_tests.csv`: 150 tests, with corrected and naive p, Holm-adjusted p, CIs, and the effect split by whether the fold has a corrupted row in validation.
+  - `outlier_ext_calibration.csv`: per-repeat reliability bins.
+  - `outlier_ext_corrupt_rows.csv`
+  - `outlier_ext_redundancy.csv`
+  - `outlier_ext_redundancy_tests.csv`
+- **JSON:** `outlier_ext_summary.json`
+- **Arrays:** `outlier_ext_oof.npz` (out-of-fold predictions, 10 repeats × 364 rows)
+- **Figures:** `figs_outlier/figA_*`, `figB1_*`, `figB2_*`, `figC1_*`, `figC2_*` (PDF and PNG)
