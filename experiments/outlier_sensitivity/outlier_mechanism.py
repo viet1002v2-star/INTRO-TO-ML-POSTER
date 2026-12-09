@@ -1,5 +1,3 @@
-"""Mechanism check for the outlier study: where were the two outliers in each CV fold, and what
-did the fitted RAW L2 model predict for them? Usage: python -I outlier_mechanism.py data.csv outdir"""
 import sys, json
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -7,7 +5,6 @@ import numpy as np, pandas as pd
 from sklearn.base import clone
 import common as C
 data, out = sys.argv[1], Path(sys.argv[2])
-# re-declare the condition handler/model factory without re-running the study
 src = (Path(__file__).resolve().parent / "outlier_sensitivity.py").read_text()
 head = src.split("MODELS = [")[0]
 ns = {"__name__": "defs", "__file__": str(Path(__file__).resolve().parent / "outlier_sensitivity.py")}

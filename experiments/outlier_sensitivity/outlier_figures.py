@@ -1,5 +1,3 @@
-"""Figures for the outlier sensitivity study. Reads only the outlier_* outputs.
-Usage: python -I outlier_figures.py outdir"""
 import sys
 import json
 from pathlib import Path
@@ -34,7 +32,6 @@ def save(fig, name):
     plt.close(fig)
 
 
-# 1 ---- paired AUC differences vs CLEAN, NB-corrected 95% CI (dark) and Holm/Bonferroni-width CI (light)
 fig, ax = plt.subplots(figsize=(6.2, 3.4))
 y0 = np.arange(len(MODELS))[::-1]
 for j, c in enumerate(["RAW", "DROP", "CLIP"]):
@@ -60,7 +57,6 @@ ax.text(1.0, -0.2, "dark bar: Nadeau–Bengio 95% CI; light bar: Bonferroni-widt
         transform=ax.transAxes, ha="right", va="top", color=MUTE, fontsize=8)
 save(fig, "fig1_auc_paired_differences")
 
-# 2 ---- mechanism: per-fold ΔAUC (RAW − CLEAN) by number of outliers in the validation fold
 fig, axs = plt.subplots(1, 2, figsize=(6.4, 2.9), gridspec_kw=dict(width_ratios=[1.25, 1]))
 ax = axs[0]
 rng = np.random.default_rng(0)
@@ -92,7 +88,6 @@ fig.text(0.0, -0.04, "Both outlier rows are true non-failures (label 0).", color
 fig.tight_layout()
 save(fig, "fig2_mechanism_inference_extrapolation")
 
-# 3 ---- interpretation: L2 coefficients per condition (bootstrap mean ± 95% CI) for key features
 feats = ["material_flexibility", "surface_debris", "asset_density", "recent_precipitation", "infrastructure_age"]
 lab = {"material_flexibility": "mat. flexibility", "surface_debris": "surface debris", "asset_density": "asset density",
        "recent_precipitation": "precipitation", "infrastructure_age": "infra. age"}
@@ -119,7 +114,6 @@ fig.text(0.0, -0.05, "Marker: full-training-set fit; bar: 2.5–97.5% of 1,000 b
 fig.tight_layout()
 save(fig, "fig3_coefficients_by_condition")
 
-# 4 ---- structure: correlation of material_flexibility with the other inputs; PCA spectrum
 STR = S["structure"]
 others = [f for f in STR["CLEAN"]["r_failure"] if f != "material_flexibility"]
 fig, axs = plt.subplots(1, 2, figsize=(6.6, 2.9), gridspec_kw=dict(width_ratios=[1.35, 1]))
@@ -148,7 +142,6 @@ ax.set_title("(b) cleaning raises redundancy")
 fig.tight_layout()
 save(fig, "fig4_correlation_and_pca")
 
-# 5 ---- SYNTHETIC stress test
 g = stress.groupby(["model", "condition", "rate"]).agg(auc=("auc_mean", "mean"), lo=("auc_mean", "min"),
                                                        hi=("auc_mean", "max"), coef=("coef_mf", "mean")).reset_index()
 fig, axs = plt.subplots(1, 3, figsize=(7.4, 2.7))

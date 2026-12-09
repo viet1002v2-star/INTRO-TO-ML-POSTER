@@ -1,23 +1,3 @@
-"""Outlier sensitivity study for material_flexibility (training partition only; test set never touched).
-
-Conditions (all outlier handling is FITTED INSIDE EACH TRAINING FOLD / BOOTSTRAP SAMPLE):
-  RAW   keep the two 91.16 entry errors as they are
-  CLEAN 3xIQR fences learned on the training fold; values outside -> NaN -> median imputation
-  DROP  remove material_flexibility entirely
-  CLIP  same fences, but winsorise values to the fence instead of imputing
-
-Models use the hyper-parameters selected in the main study. Same 5-fold x 10-repeat splits
-(seed 42) and same model seeds for every condition, so all comparisons are paired.
-
-Part A  CV study: mean/SD AUC, paired differences, Nadeau-Bengio corrected CIs and p, Holm.
-Part B  Interpretability (L1, L2): 1000 bootstrap samples shared across conditions/models.
-Part C  Correlation structure and PCA per condition (training partition, fences from it).
-Part D  SUPPLEMENTARY SYNTHETIC STRESS TEST: extra rows corrupted with the observed error value.
-
-Usage: python -I outlier_sensitivity.py data.csv outdir
-Writes: outlier_cv_results.csv, outlier_pairwise_tests.csv, outlier_coef_stability.csv,
-        outlier_summary.json, outlier_fold_auc.csv, outlier_stress_test.csv, figs_outlier/*.pdf|png
-"""
 import sys
 import json
 import time
@@ -91,7 +71,6 @@ def model(name, cond):
 MODELS = ["LR-L1", "LR-L2", "DT", "NN", "GB"]
 t0 = time.time()
 
-# ------------------------------------------------------------------ data: typo fixes only, NO outlier flagging
 raw = C.load(data)
 tr_raw, _te_untouched = C.split(raw)
 tr, _ = C.clean(tr_raw, fences={})          # categorical typo map only; outliers kept
@@ -105,7 +84,6 @@ n_tr_fold = np.mean([len(a) for a, _ in splits]); n_va_fold = np.mean([len(b) fo
 rho = n_va_fold / n_tr_fold
 outlier_in_val = np.array([np.isin(out_pos, b).any() for _, b in splits])
 
-# ------------------------------------------------------------------ Part A: CV
 fold_auc = {}
 rows = []
 for m in MODELS:
@@ -144,7 +122,6 @@ for m in MODELS:
                        mean_diff_outlier_val_folds=d[outlier_in_val].mean(),
                        mean_diff_other_folds=d[~outlier_in_val].mean()))
 pw = pd.DataFrame(pw)
-# Holm-Bonferroni over all 30 tests (family = whole study)
 order = np.argsort(pw.p_corrected.values)
 m_tests = len(pw)
 holm = np.empty(m_tests)
@@ -159,7 +136,6 @@ pw["ci_bonf_hi"] = pw.mean_diff + qb * pw.se_corrected
 pw.to_csv(out / "outlier_pairwise_tests.csv", index=False)
 print(f"Part A done ({time.time() - t0:.0f}s)", flush=True)
 
-# ------------------------------------------------------------------ Part B: paired bootstrap, L1 & L2
 B = 1000
 rng = np.random.default_rng(2026)
 boot_idx = [rng.integers(0, n, n) for _ in range(B)]
@@ -233,7 +209,6 @@ for m in ("LR-L1", "LR-L2"):
         interp[f"{m}|{c}"] = d
 print(f"Part B summaries done ({time.time() - t0:.0f}s)", flush=True)
 
-# ------------------------------------------------------------------ Part C: correlation & PCA per condition
 struct = {}
 corr_mats = {}
 for c in CONDS:
@@ -259,7 +234,6 @@ for c in CONDS:
     struct[c] = s
 print(f"Part C done ({time.time() - t0:.0f}s)", flush=True)
 
-# ------------------------------------------------------------------ Part D: SYNTHETIC stress test (supplementary)
 ERR = float(X[MF].iloc[out_pos[0]])
 rates = [len(out_pos) / n, 0.02, 0.05, 0.10, 0.20]
 seeds = [0, 1, 2, 3, 4]
@@ -302,7 +276,6 @@ stress = pd.DataFrame([x for blk in stress_rows for x in blk])
 stress.to_csv(out / "outlier_stress_test.csv", index=False)
 print(f"Part D done ({time.time() - t0:.0f}s)", flush=True)
 
-# ------------------------------------------------------------------ consistency checks against the main study
 main = pd.read_csv(out / "cv_results.csv")
 main_auc = {"LR-L1": "LogReg-L1 | C=1", "LR-L2": "LogReg-L2 | C=1",
             "DT": "DecisionTree | criterion=gini, max_depth=5, min_samples_leaf=10",
