@@ -1,5 +1,3 @@
-"""Figures for experiments A-C of the outlier extension. Reads only outlier_ext_* outputs.
-Usage: python -I outlier_ext_figures.py outdir"""
 import sys
 import json
 from pathlib import Path
@@ -43,7 +41,6 @@ def vs_clean(metric, m, c):
     return -r.mean_diff, -r.ci95_hi, -r.ci95_lo
 
 
-# A ---- paired differences vs CLEAN for AUC, Brier, log-loss
 fig, axs = plt.subplots(1, 3, figsize=(8.2, 3.3), sharey=True)
 y0 = np.arange(len(MODELS))[::-1]
 for ax, (metric, lab) in zip(axs, [("auc", "ΔAUC (higher = better)"), ("brier", "ΔBrier (lower = better)"),
@@ -67,7 +64,6 @@ fig.text(0, -0.08, "REAL DATA. 0 of 150 comparisons significant after Holm (50 p
 fig.tight_layout()
 save(fig, "figA_delete_condition_three_metrics")
 
-# B1 ---- reliability diagrams (one curve per CV repeat, then averaged per bin)
 fig, axs = plt.subplots(1, 3, figsize=(8.2, 2.9))
 panels = [("LR-L2", ["CLEAN", "RAW", "DELETE"]), ("NN", ["CLEAN", "RAW", "DELETE"]), ("GB", ["CLEAN", "RAW", "DELETE"])]
 for ax, (m, conds) in zip(axs, panels):
@@ -92,7 +88,6 @@ fig.text(0, -0.06, "REAL DATA. 10 equal-width bins; each CV repeat gives one cur
 fig.tight_layout()
 save(fig, "figB1_reliability_diagrams")
 
-# B2 ---- predictions on the two real corrupted rows (both true non-failures)
 fig, axs = plt.subplots(1, 2, figsize=(7.6, 2.8), sharey=True)
 names = list(oof.keys())
 pos = None
@@ -117,7 +112,7 @@ fig.legend(frameon=False, ncol=5, loc="upper center", bbox_to_anchor=(0.5, 1.07)
 fig.tight_layout()
 save(fig, "figB2_corrupted_rows_predictions")
 
-# C1 ---- redundancy ablation: change vs own baseline (SYNTHETIC)
+#  (SYNTHETIC)
 Sg = R[R.scenario != "baseline"].groupby(["config", "scenario", "rate", "fold"])[["d_auc", "d_brier", "d_logloss"]].mean().reset_index()
 G = Sg.groupby(["config", "scenario", "rate"]).agg(**{f"{k}_m": (k, "mean") for k in ["d_auc", "d_brier", "d_logloss"]},
                                                   **{f"{k}_se": (k, lambda v: v.std(ddof=1) * np.sqrt(1 / 50 + 0.25)) for k in ["d_auc", "d_brier", "d_logloss"]}).reset_index()
@@ -148,7 +143,7 @@ fig.suptitle("SYNTHETIC corruption of material_flexibility (value 91.16), LR-L2;
 fig.tight_layout()
 save(fig, "figC1_redundancy_ablation_metrics")
 
-# C2 ---- coefficient of material_flexibility relative to its own clean baseline (train-only fits)
+
 fig, ax = plt.subplots(figsize=(4.4, 2.9))
 base = R[R.scenario == "baseline"].groupby("config").coef_mf.mean()
 for cfg in CCOL:

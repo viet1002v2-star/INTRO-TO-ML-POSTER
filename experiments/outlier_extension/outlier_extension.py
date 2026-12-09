@@ -1,10 +1,3 @@
-"""Extension of the outlier sensitivity study: Experiments A (DELETE), B (probability quality /
-calibration) and C (controlled redundancy ablation, SYNTHETIC corruption).
-Reuses MFHandler/model() from outlier_sensitivity.py without re-running it.
-Usage: python -I outlier_extension.py data.csv outdir
-Writes: outlier_ext_fold_metrics.csv, outlier_ext_pairwise_tests.csv, outlier_ext_oof.npz,
-        outlier_ext_calibration.csv, outlier_ext_corrupt_rows.csv, outlier_ext_redundancy.csv,
-        outlier_ext_redundancy_tests.csv, outlier_ext_summary.json"""
 import sys
 import json
 import time
@@ -67,7 +60,6 @@ def holm(p):
     return adj
 
 
-# ================================================================== data (as in the main outlier study)
 raw = C.load(data)
 tr_raw, _test_untouched = C.split(raw)
 tr, _ = C.clean(tr_raw, fences={})
@@ -78,7 +70,6 @@ splits = list(C.cv_splitter(10).split(X, y))
 rho = np.mean([len(b) for _, b in splits]) / np.mean([len(a) for a, _ in splits])
 
 
-# ================================================================== A + B: one manual CV loop gives fold metrics and OOF probabilities
 def run_fold(i, a, b):
     res, probs = [], {}
     for m in MODELS:
@@ -111,7 +102,6 @@ for i, ((a, b), (_, probs)) in enumerate(zip(splits, blocks)):
 np.savez_compressed(out / "outlier_ext_oof.npz", **{f"{m}|{c}": v for (m, c), v in oof.items()}, y=y)
 print(f"A/B CV loop done ({time.time() - t0:.0f}s)", flush=True)
 
-# consistency: the four old conditions must reproduce outlier_fold_auc.csv exactly
 old = pd.read_csv(out / "outlier_fold_auc.csv")
 consistency = {}
 for m in MODELS:
@@ -120,7 +110,6 @@ for m in MODELS:
         consistency[f"{m}|{c}"] = float(np.abs(new - old[f"{m}|{c}"].values).max())
 assert max(consistency.values()) < 1e-12, consistency
 
-# paired tests: all 10 condition pairs x 5 models, per metric; Holm within each metric family (50 tests)
 tests = []
 for metric in ["auc", "brier", "logloss"]:
     block = []
@@ -140,7 +129,6 @@ for metric in ["auc", "brier", "logloss"]:
 tests = pd.concat(tests, ignore_index=True)
 tests.to_csv(out / "outlier_ext_pairwise_tests.csv", index=False)
 
-# ------------------------------------------------------------------ B: calibration on pooled OOF, one curve per repeat
 BINS = np.linspace(0, 1, 11)
 cal_rows, cal_sum = [], []
 for (m, c), P in oof.items():
@@ -167,7 +155,6 @@ for (m, c), P in oof.items():
 pd.DataFrame(cal_rows).to_csv(out / "outlier_ext_calibration.csv", index=False)
 cal_sum = pd.DataFrame(cal_sum)
 
-# the two corrupted observations, separately
 cr = []
 for (m, c), P in oof.items():
     for j in out_pos:
@@ -180,14 +167,13 @@ cr = pd.DataFrame(cr)
 cr.to_csv(out / "outlier_ext_corrupt_rows.csv", index=False)
 print(f"B done ({time.time() - t0:.0f}s)", flush=True)
 
-# ================================================================== C: redundancy ablation (SYNTHETIC)
-ref = tr.drop(index=tr.index[out_pos])                 # cleaned reference: the 2 real errors removed
+ref = tr.drop(index=tr.index[out_pos])               
 Xr, yr = ref.drop(columns=[C.TARGET]), ref[C.TARGET].values
 nr = len(yr)
 splits_r = list(C.cv_splitter(10).split(Xr, yr))
 rho_r = np.mean([len(b) for _, b in splits_r]) / np.mean([len(a) for a, _ in splits_r])
 ERR = float(X[MF].iloc[out_pos[0]])
-RATES = [2 / 364, 0.02, 0.05, 0.10, 0.20]              # identical to the earlier stress test
+RATES = [2 / 364, 0.02, 0.05, 0.10, 0.20]             
 SEEDS = [0, 1, 2, 3, 4]
 CONFIGS = {"F1 all": (C.NUM, C.CAT), "F2 season+mf": ([MF], C.CAT),
            "F3 season+mf+debris": ([MF, "surface_debris"], C.CAT)}
@@ -245,7 +231,6 @@ for met in ["auc", "brier", "logloss", "coef_mf", "coef_debris"]:
 R.to_csv(out / "outlier_ext_redundancy.csv", index=False)
 print(f"C done ({time.time() - t0:.0f}s)", flush=True)
 
-# sensitivity per config/scenario/rate: fold-level deltas averaged over the 5 paired seeds
 S = R[R.scenario != "baseline"].groupby(["config", "scenario", "rate", "fold"])[
     ["d_auc", "d_brier", "d_logloss", "d_coef_mf"]].mean().reset_index()
 sens = S.groupby(["config", "scenario", "rate"]).agg(
@@ -256,7 +241,6 @@ coefstab = R[R.scenario.isin(["train-only"])].groupby(["config", "rate"]).agg(
 base_coef = R[R.scenario == "baseline"].groupby("config").agg(coef_mf_base=("coef_mf", "mean"),
                                                               coef_mf_base_sd=("coef_mf", "std"))
 coefstab = coefstab.join(base_coef, on="config")
-# redundancy tests: difference-in-differences of fold deltas, F3 vs F2 (adding debris) and F1 vs F3
 rt = []
 for metric in ["d_auc", "d_brier", "d_logloss"]:
     for sc in ["train-only", "inference-only", "both"]:
