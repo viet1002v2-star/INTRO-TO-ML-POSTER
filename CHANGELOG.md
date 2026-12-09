@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.0: Data-quality investigation
+- `experiments/data_quality/data_quality.py` shows that the two 91.16 values sit more than 90 residual SD from what `surface_debris` (r = .97) implies. They are classed as suspected gross errors; their source cannot be determined.
+- Negative result: their identical full-precision value is *not* evidence of a placeholder, because exact repeats cover 22 % of the column.
+- `imputation_check.py` shows that median and regression imputation give the same results (largest |ΔAUC| = 0.0002; 0 of 15 tests significant).
+
 ## v0.5.0: Methodology corrections
 - The 3×IQR range check is now a pipeline step (`common.FenceToNaN`) fitted on each training fold, bootstrap sample and re-split. Before, it was fitted once on the training partition.
 - `extra.py`: each of the 300 re-splits fits its own cleaning.

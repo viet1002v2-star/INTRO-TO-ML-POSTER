@@ -1,0 +1,9 @@
+column,n,n_distinct,values_repeated,rows_in_repeats,most_repeated,most_repeated_count
+material_flexibility,364,322,39,81,32.3759983829845,3
+structural_mass_ratio,363,345,10,28,11.5060935001458,9
+recent_precipitation,363,348,7,22,0.0,9
+infrastructure_age,360,341,18,37,57.4033810115729,3
+surface_debris,364,364,0,0,9.22191236091738,1
+vibration_exposure,363,363,0,0,4.93663518904207,1
+asset_density,364,328,27,63,2.2,9
+moisture_stress,362,28,18,352,0.01,90

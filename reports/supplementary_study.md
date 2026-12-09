@@ -308,3 +308,35 @@ All other models are in `outlier_ext_calibration.csv` and `outlier_ext_summary.j
 - 27 values of `moisture_stress`, a skewed variable with 28 distinct values.
 
 Only `material_flexibility` is range-checked, because only its flagged values are isolated, impossible-looking and contradicted by a redundant partner.
+
+---
+
+# Data quality: what are the two 91.16 values?
+
+*Added in v0.6. Code: `experiments/data_quality/data_quality.py` and `imputation_check.py`. Training partition only; no model choice depends on this section.*
+
+Everywhere in this report, "error" means **suspected gross error**. The data cannot show how the value was produced.
+
+**Evidence that the values are not genuine extremes** (Fig. `figs_quality/fig_data_quality`):
+
+| Check | Result |
+|---|---|
+| Fence | Both values (91.16) lie far above the training 3×IQR fence [20.7, 43.7]. The other 362 values span 24.9–40.5. |
+| Redundant partner | Among the in-fence rows, `material_flexibility` ≈ 1.27 + 3.35 × `surface_debris` (r = .971, residual SD 0.645). The two rows have debris values of 8.96 and 9.19, so the fit implies 31.3 and 32.1. Their standardised residuals are **92.8 and 91.6**. The largest residual among the 362 in-fence rows is 4.5. |
+| Other fields | Every other numeric field of both rows lies between the 8th and 66th percentile of the training partition. Both rows are winter inspections and both are non-failures. They were recorded by different inspectors (2 and 5) in different time windows. |
+| Scale error? | Observed/implied ratios are 2.91 and 2.84. Both rows hold the identical value while their implied values differ, so no single multiplicative factor fits both. |
+
+**A negative result, which corrects an earlier claim.** The two values are identical to full stored precision (91.1579130126406). This looked like evidence for a placeholder, but it is not. Exact repeats are common in this column. Among the in-fence rows, 38 values occur more than once, covering 22 % of those rows. These are pairs of otherwise different rows, often with similar debris values. The duplicate therefore carries no diagnostic weight, and the conclusion rests on the cross-feature residual alone.
+
+**Conclusion.** The two values are almost certainly not real measurements. What produced them (an entry error, a placeholder or a processing fault) cannot be determined without the data source. This stays a limitation and is not something further analysis can resolve.
+
+**Does the choice of imputation matter?** As a small check, two pipelines were compared on the same 50 folds and the same five models:
+- median imputation (the main study's choice);
+- regression imputation from `surface_debris`, fitted on each training fold's in-fence rows.
+
+The two strategies fill almost the same values: 31.3 and 32.1 by regression against a median of 31.9. Accordingly:
+- The largest absolute AUC difference is 0.0002 (GB). For LR-L1, all 50 folds are identical; for LR-L2, 48 of 50 are.
+- After Holm correction, 0 of the 15 tests (5 models × AUC, Brier, log-loss) are significant.
+- The median pipeline reproduces the CLEAN numbers above exactly (LR-L2 .9633, GB .9700).
+
+This closes the question. With only two affected rows, both sitting at mid-range debris, the imputation strategy has no measurable effect here. Regression imputation would matter more if the errors had occurred at extreme debris values.

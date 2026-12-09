@@ -1,0 +1,141 @@
+{
+ "n_train": 364,
+ "fence": [
+  20.677552569321186,
+  43.71577729482934
+ ],
+ "n_flagged": 2,
+ "flagged_positions_in_train": [
+  87,
+  235
+ ],
+ "flagged_values_repr": [
+  "91.1579130126406",
+  "91.1579130126406"
+ ],
+ "duplicate_audit": [
+  {
+   "column": "material_flexibility",
+   "n": 364,
+   "n_distinct": 322,
+   "values_repeated": 39,
+   "rows_in_repeats": 81,
+   "most_repeated": 32.3759983829845,
+   "most_repeated_count": 3
+  },
+  {
+   "column": "structural_mass_ratio",
+   "n": 363,
+   "n_distinct": 345,
+   "values_repeated": 10,
+   "rows_in_repeats": 28,
+   "most_repeated": 11.5060935001458,
+   "most_repeated_count": 9
+  },
+  {
+   "column": "recent_precipitation",
+   "n": 363,
+   "n_distinct": 348,
+   "values_repeated": 7,
+   "rows_in_repeats": 22,
+   "most_repeated": 0.0,
+   "most_repeated_count": 9
+  },
+  {
+   "column": "infrastructure_age",
+   "n": 360,
+   "n_distinct": 341,
+   "values_repeated": 18,
+   "rows_in_repeats": 37,
+   "most_repeated": 57.4033810115729,
+   "most_repeated_count": 3
+  },
+  {
+   "column": "surface_debris",
+   "n": 364,
+   "n_distinct": 364,
+   "values_repeated": 0,
+   "rows_in_repeats": 0,
+   "most_repeated": 9.22191236091738,
+   "most_repeated_count": 1
+  },
+  {
+   "column": "vibration_exposure",
+   "n": 363,
+   "n_distinct": 363,
+   "values_repeated": 0,
+   "rows_in_repeats": 0,
+   "most_repeated": 4.93663518904207,
+   "most_repeated_count": 1
+  },
+  {
+   "column": "asset_density",
+   "n": 364,
+   "n_distinct": 328,
+   "values_repeated": 27,
+   "rows_in_repeats": 63,
+   "most_repeated": 2.2,
+   "most_repeated_count": 9
+  },
+  {
+   "column": "moisture_stress",
+   "n": 362,
+   "n_distinct": 28,
+   "values_repeated": 18,
+   "rows_in_repeats": 352,
+   "most_repeated": 0.01,
+   "most_repeated_count": 90
+  }
+ ],
+ "mf_repeats_among_unflagged": 38,
+ "flagged_identical": true,
+ "debris_fit": {
+  "slope": 3.3505775688268553,
+  "intercept": 1.2698094736712051,
+  "r": 0.9714907726156156,
+  "resid_sd": 0.6449055886166029,
+  "max_abs_std_resid_unflagged": 4.487959590606842
+ },
+ "flagged_rows": [
+  {
+   "row": 87,
+   "inspector_id": 2,
+   "inspection_window": "night",
+   "inspection_season": "winter",
+   "failure": 0,
+   "surface_debris": 8.96042313906366,
+   "mf_observed": 91.1579130126406,
+   "mf_predicted_from_debris": 31.292402250615027,
+   "std_residual": 92.8283330439794,
+   "ratio_observed_to_predicted": 2.91310051182948,
+   "pct_structural_mass_ratio": 58.1267217630854,
+   "pct_recent_precipitation": 38.56749311294766,
+   "pct_infrastructure_age": 13.88888888888889,
+   "pct_surface_debris": 39.285714285714285,
+   "pct_vibration_exposure": 8.539944903581267,
+   "pct_asset_density": 42.857142857142854,
+   "pct_moisture_stress": 35.91160220994475
+  },
+  {
+   "row": 235,
+   "inspector_id": 5,
+   "inspection_window": "afternoon",
+   "inspection_season": "winter",
+   "failure": 0,
+   "surface_debris": 9.19268532998051,
+   "mf_observed": 91.1579130126406,
+   "mf_predicted_from_debris": 32.0706147375876,
+   "std_residual": 91.6216254255171,
+   "ratio_observed_to_predicted": 2.842412400215115,
+   "pct_structural_mass_ratio": 61.15702479338842,
+   "pct_recent_precipitation": 65.84022038567493,
+   "pct_infrastructure_age": 47.77777777777778,
+   "pct_surface_debris": 53.02197802197802,
+   "pct_vibration_exposure": 45.17906336088154,
+   "pct_asset_density": 61.81318681318682,
+   "pct_moisture_stress": 35.91160220994475
+  }
+ ],
+ "mf_share_rows_in_exact_repeats_unflagged": 0.21823204419889503,
+ "conclusion": "Suspected gross errors, not genuine extremes: ~90 residual SD from what surface_debris (r = .97) implies, while all other fields of both rows are mid-range. NEGATIVE CHECK: the two values are identical to full precision, but exact repeats are common in this column (about a fifth of unflagged rows share their value with another row), so the duplication is NOT evidence of a placeholder. The observed/predicted ratio differs between the rows (2.91 vs 2.84), which argues against one shared scale factor. The mechanism that produced 91.16 cannot be determined from the data."
+}
