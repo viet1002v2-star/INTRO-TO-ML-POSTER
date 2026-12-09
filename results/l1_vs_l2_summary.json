@@ -1,0 +1,63 @@
+{
+ "paired": {
+  "mean": 0.0009253065774804691,
+  "sd": 0.0026296655553343638,
+  "corr": 0.9917564338691738,
+  "se_corrected": 0.0013664143046258836,
+  "t": 0.6771786378025462,
+  "p": 0.5014773775875948,
+  "ci": [
+   -0.0018206057727548756,
+   0.003671218927715814
+  ],
+  "frac_L1_better": 0.52
+ },
+ "numeric_mean_sd": {
+  "L1": 0.445435804772021,
+  "L2": 0.3679431839677912
+ },
+ "numeric_mean_cv": {
+  "L1": 4.40738521276564,
+  "L2": 1.3882779693310145
+ },
+ "numeric_sign_flips_gt5pct": {
+  "L1": 5,
+  "L2": 6
+ },
+ "L1_full_zeros": [
+  "material_flexibility",
+  "structural_mass_ratio",
+  "recent_precipitation",
+  "vibration_exposure",
+  "moisture_stress"
+ ],
+ "L1_n_selected_numeric": {
+  "mean": 5.75,
+  "min": 2,
+  "max": 8
+ },
+ "L1_selection_jaccard": {
+  "mean": 0.6174239650634122,
+  "median": 0.625
+ },
+ "top1_numeric": {
+  "L1": {
+   "surface_debris": 0.526,
+   "asset_density": 0.281,
+   "material_flexibility": 0.125,
+   "recent_precipitation": 0.043,
+   "structural_mass_ratio": 0.017,
+   "infrastructure_age": 0.006,
+   "moisture_stress": 0.002
+  },
+  "L2": {
+   "asset_density": 0.396,
+   "surface_debris": 0.393,
+   "material_flexibility": 0.116,
+   "recent_precipitation": 0.053,
+   "structural_mass_ratio": 0.029,
+   "infrastructure_age": 0.011,
+   "moisture_stress": 0.002
+  }
+ }
+}
