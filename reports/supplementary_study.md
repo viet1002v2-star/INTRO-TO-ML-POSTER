@@ -340,3 +340,29 @@ The two strategies fill almost the same values: 31.3 and 32.1 by regression agai
 - The median pipeline reproduces the CLEAN numbers above exactly (LR-L2 .9633, GB .9700).
 
 This closes the question. With only two affected rows, both sitting at mid-range debris, the imputation strategy has no measurable effect here. Regression imputation would matter more if the errors had occurred at extreme debris values.
+
+---
+
+# Reproducibility audit
+
+*Added in v0.7. Code: `run_all.sh`; the package versions are pinned in `requirements.txt`.*
+
+**What was run.** A fresh checkout of v0.7 plus `data/urbandata.csv` (MD5 `db30389c…`), with `bash run_all.sh all` and no cached files. On 2 CPU cores this took 12.6 min: main pipeline 6 min, outlier experiments 6.5 min, data quality 10 s. Every file in `results/` was then compared with the committed version.
+
+**Exactly reproduced.** These files were bit-identical, or numerically identical where only a timing column differs:
+- **The whole coursework pipeline:** all 254 × 50 fold AUCs, the selection, threshold, test metrics and confusion matrix, the 1000-bootstrap coefficient intervals, the ablations, permutation importances, the 300 re-splits, PCA and the season tables.
+- Every LR-L2, decision tree, MLP and gradient-boosting result in the outlier study, the extension and the imputation check.
+- The whole redundancy ablation (Experiment C) and the data-quality audit.
+- All poster numbers: `poster/check_numbers.py` passes on the fresh results.
+
+**Not exactly reproduced: L1 logistic regression.** Every difference traces to LR-L1. It uses the `saga` solver, which shuffles the data and was given no `random_state`, and with redundant inputs its optimum is flat.
+- The largest differences are 0.036 in a full-data L1 coefficient (`season=winter`), ≤ 3 × 10⁻⁵ in fold metrics and ≤ 3 × 10⁻⁴ in out-of-fold probabilities.
+- p-values for near-zero L1 effects move by up to 0.02.
+- No number quoted on the poster changes at its printed precision.
+- The L1 numbers in this report should be read as ±1 in the last printed digit.
+
+**Not fixed.** Setting `random_state` in `common.lr(l1=True)` would make L1 deterministic. It would also change every L1 output relative to the committed v0.1–v0.6 results, which were all produced unseeded. It is listed as a one-line follow-up and not applied here.
+
+**Figures.** The PDF bytes differ because of embedded timestamps. PNGs match, except those that plot L1 results.
+
+The full file-by-file comparison is in `results/reproducibility_check.csv`.

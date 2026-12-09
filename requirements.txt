@@ -1,0 +1,10 @@
+# Versions used to produce every number in results/ (Python 3.13).
+# scikit-learn >= 1.8 is needed for LogisticRegression(l1_ratio=...) without `penalty`.
+scikit-learn==1.9.1
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+matplotlib==3.11.2
+joblib==1.6.0
+# Poster: pdflatex (TeX Live 2023) with beamer, beamerposter, helvet, booktabs.
+# Figures use the Liberation Sans font if installed (falls back to the matplotlib default).
