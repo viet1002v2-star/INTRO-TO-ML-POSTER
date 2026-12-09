@@ -1,5 +1,3 @@
-"""Final model selection, test evaluation and insight analyses.
-Usage: python -I final.py data.csv outdir"""
 import sys
 import json
 import warnings
@@ -22,7 +20,7 @@ warnings.filterwarnings("ignore")
 data, out = sys.argv[1], Path(sys.argv[2])
 S = {}  # summary numbers for the poster
 
-# ------------------------------------------------------------------ data
+
 raw = C.load(data)
 tr_raw, te_raw = C.split(raw)
 fences = C.fit_fences(tr_raw)
@@ -42,7 +40,6 @@ S["mf_sd_clean"] = mf_ok.std()
 S["missing_cells_total"] = int(raw.drop(columns=[C.TARGET]).isna().sum().sum())
 S["missing_by_col"] = {k: int(v) for k, v in raw.isna().sum().items() if v > 0}
 
-# ------------------------------------------------------------------ CV results -> choose
 res = pd.read_csv(out / "cv_results.csv")
 folds = np.load(out / "cv_fold_auc.npy")
 res["auc_se"] = res["auc_sd"] / np.sqrt(res["n_fits"])
@@ -51,7 +48,6 @@ print(best_per_family[["family", "label", "auc_mean", "auc_sd", "auc_se"]].to_st
 top = res.loc[res.auc_mean.idxmax()]
 print("\noverall best:", top.label, round(top.auc_mean, 4))
 
-# corrected resampled t-test (Nadeau & Bengio 2003) between best of each family and overall best
 n_tr = len(X)
 n_te_fold = n_tr / 5
 def nb_ttest(a, b):
@@ -69,12 +65,11 @@ comp = pd.DataFrame(comp)
 print("\nvs overall best (corrected resampled t-test):\n", comp.round(4).to_string(index=False))
 comp.to_csv(out / "family_comparison.csv", index=False)
 
-# selection: most interpretable family whose best is not significantly worse than the top (p > .05)
-# and within 1 SE of the top mean
+
 ORDER = ["LogReg-L2", "LogReg-L1", "DecisionTree", "SplineLR", "NaiveBayes", "kNN",
          "SVM-RBF", "NeuralNet", "RandomForest", "GradBoost"]
 chosen = None
-for fam in ORDER:  # most interpretable family statistically tied with the top setting
+for fam in ORDER: 
     r = comp[comp.family == fam]
     if len(r) and (r.iloc[0].label == top.label or r.iloc[0].p_corrected > 0.05):
         chosen = res.loc[res.label == r.iloc[0].label].iloc[0]
@@ -93,7 +88,6 @@ S["chosen_params"] = json.loads(chosen.params)
 S["chosen_cv_auc"], S["chosen_cv_sd"] = chosen.auc_mean, chosen.auc_sd
 S["top_label"], S["top_cv_auc"], S["top_cv_sd"] = top.label, top.auc_mean, top.auc_sd
 
-# ------------------------------------------------------------------ OOF predictions -> threshold
 cv = C.cv_splitter(10)
 n_rep = 10
 oof = np.full((n_rep, n_tr), np.nan)
@@ -112,7 +106,6 @@ for t in [0.5, t_youden]:
     print(f"  OOF @ {t:.3f}: sens {recall_score(y, pr):.3f} spec {recall_score(y, pr, pos_label=0):.3f}"
           f" prec {precision_score(y, pr):.3f} bacc {balanced_accuracy_score(y, pr):.3f}")
 
-# ------------------------------------------------------------------ final fit on ALL training rows
 final = clone(final_pipe).fit(X, y)
 p_te = final.predict_proba(Xte)[:, 1]
 def metrics(y_, p_, t):
@@ -135,13 +128,11 @@ print("\nTEST @ Youden:", {k: round(v, 3) for k, v in S["test"].items()}, "AUC C
 print("TEST @ 0.5   :", {k: round(v, 3) for k, v in S["test_at_05"].items()})
 S["majority_acc_test"] = float(1 - yte.mean())
 
-# misclassified test rows
 te_out = te.assign(p=p_te, pred=(p_te >= t_youden).astype(int))
 print("\nmisclassified test rows:\n", te_out[te_out.pred != te_out.failure][
     ["inspection_season", "surface_debris", "recent_precipitation", "infrastructure_age", "p", "failure"]].round(3))
 
-# ------------------------------------------------------------------ insights
-# (a) LR coefficients with bootstrap CIs (only meaningful if final is LR)
+
 feat_names = list(final.named_steps["pre"].get_feature_names_out())
 S["feature_names"] = feat_names
 if chosen.family.startswith("LogReg"):
@@ -161,7 +152,6 @@ if chosen.family.startswith("LogReg"):
     coef_df.to_csv(out / "lr_coefficients.csv", index=False)
     S["intercept"] = float(final.named_steps["clf"].intercept_[0])
 
-# (b) drop-column / ablation dAUC (same CV splits, refit each time)
 Cbest = S["chosen_params"].get("C", 1.0)
 abl = []
 base_folds = None
@@ -176,7 +166,6 @@ abl = pd.DataFrame(abl)
 print("\nablations (LR, C=%s):\n" % Cbest, abl.round(4).to_string(index=False))
 abl.to_csv(out / "ablations.csv", index=False)
 
-# (c) permutation importance on TEST (AUC), single columns
 pi = permutation_importance(final, Xte, yte, scoring="roc_auc", n_repeats=200, random_state=C.SEED,
                             n_jobs=2)
 pi_df = pd.DataFrame(dict(feature=Xte.columns, mean=pi.importances_mean, sd=pi.importances_std))
@@ -184,7 +173,6 @@ pi_df = pi_df[pi_df.feature.isin(C.NUM + C.CAT)].sort_values("mean", ascending=F
 print("\npermutation importance on test (dAUC):\n", pi_df.round(4).to_string(index=False))
 pi_df.to_csv(out / "perm_importance_test.csv", index=False)
 
-# (d) group behaviour: season (OOF on train, and test)
 def group_table(frame, ycol, pcol, t, g):
     rows = []
     for k, d in frame.groupby(g):
@@ -205,7 +193,6 @@ print("\nby season (test):\n", season_te.round(3).to_string(index=False))
 season_oof.to_csv(out / "season_oof.csv", index=False)
 season_te.to_csv(out / "season_test.csv", index=False)
 
-# what does the model predict for an identical 'median' block in each season?
 med = X.iloc[[0]].copy()
 for c in C.NUM:
     med[c] = X[c].median()
@@ -216,7 +203,6 @@ for s in ["winter", "spring", "autumn", "summer"]:
 print("\nP(failure) for the median block by season:", {k: round(v, 3) for k, v in season_p.items()})
 S["median_block_p"] = season_p
 
-# block properties by season (selection effect?)
 props = tr.groupby("inspection_season")[["infrastructure_age", "surface_debris", "recent_precipitation"]].mean()
 print("\nmeans by season (train):\n", props.round(2))
 S["age_by_season"] = props["infrastructure_age"].round(1).to_dict()
@@ -224,7 +210,6 @@ S["debris_by_season"] = props["surface_debris"].round(2).to_dict()
 kw = stats.kruskal(*[g.dropna().values for _, g in tr.groupby("inspection_season")["infrastructure_age"]])
 S["age_season_kw_p"] = float(kw.pvalue)
 
-# (e) inspector: are OOF errors concentrated on any inspector?
 tr_out["err"] = ((tr_out.p >= t_youden).astype(int) != tr_out.failure).astype(int)
 ct = pd.crosstab(tr_out.inspector_id, tr_out.err)
 chi2, p_insp, dof, _ = stats.chi2_contingency(ct)
@@ -233,20 +218,17 @@ print("\nOOF error rate by inspector:\n", err_rate.round(3).to_dict(), " chi2 p 
 S["inspector_err_p"] = float(p_insp)
 S["inspector_err_range"] = [float(err_rate.min()), float(err_rate.max())]
 S["oof_err_overall"] = float(tr_out.err.mean())
-# window
+
 ct = pd.crosstab(tr_out.inspection_window, tr_out.err)
 S["window_err_p"] = float(stats.chi2_contingency(ct)[1])
-# raw label association tests on TRAIN
 for c in ["inspection_window", "inspector_id", "inspection_season"]:
     S[f"chi2_p_{c}"] = float(stats.chi2_contingency(pd.crosstab(tr[c], tr.failure))[1])
 print({k: v for k, v in S.items() if k.startswith("chi2")}, "window err p", S["window_err_p"])
 
-# (f) a small tree for human-readable rules
 pt = C.mk(C.pre(scale=False), DecisionTreeClassifier(max_depth=2, min_samples_leaf=10, random_state=C.SEED)).fit(X, y)
 names = list(pt.named_steps["pre"].get_feature_names_out())
 print("\ndepth-2 tree rules:\n", export_text(pt.named_steps["clf"], feature_names=names, show_weights=True))
 
-# correlations (train)
 corr = tr[C.NUM].corr()
 S["max_corr"] = float(corr.where(~np.eye(len(corr), dtype=bool)).abs().max().max())
 S["corr_precip_density"] = float(corr.loc["recent_precipitation", "asset_density"])

@@ -1,5 +1,3 @@
-"""Run every experiment config with repeated stratified 5-fold CV on the TRAINING partition only.
-Usage: python -I run_cv.py data.csv outdir [n_repeats]"""
 import sys
 import json
 import time

@@ -1,5 +1,3 @@
-"""Extra insight checks (no model selection happens here; hyper-parameters are fixed).
-Usage: python -I extra.py data.csv outdir"""
 import sys
 import json
 import warnings
@@ -32,7 +30,6 @@ S["cv_fold_auc_min"], S["cv_fold_auc_max"] = float(fa.min()), float(fa.max())
 S["cv_frac_folds_ge_test"] = float((fa >= S["test"]["auc"]).mean())
 print("chosen fold AUCs: min %.3f max %.3f; share >= test AUC: %.2f" % (fa.min(), fa.max(), S["cv_frac_folds_ge_test"]))
 
-# 1) how lucky was our test split? 300 alternative stratified 80/20 splits, same pipeline, fixed C=1
 clean_all, _ = C.clean(raw, fences)
 aucs = []
 for s in range(300):
@@ -49,7 +46,6 @@ print("expected spring failures in test from train rate: %.1f (observed %d)"
       % (20 * tr[tr.inspection_season == "spring"].failure.mean(),
          te[te.inspection_season == "spring"].failure.sum()))
 
-# 2) redundancy: PCA of the 8 numeric inputs (train), minimal models
 num_pipe = C._num_pipe(scale=True)
 Z = num_pipe.fit_transform(tr[C.NUM])
 pca = PCA().fit(Z)
@@ -73,7 +69,7 @@ for k, (m, s) in mini.items():
     print(f"  {k:34s} CV AUC {m:.4f} +- {s:.4f}")
 S["minimal_models"] = {k: [float(m), float(s)] for k, (m, s) in mini.items()}
 
-# 3) threshold trade-off on OOF predictions (training data only)
+#  trade-off  (training data only)
 oof = pd.read_csv(out / "train_oof_predictions.csv")
 rows = []
 for t in [0.2, 0.3, 0.4, S["threshold"], 0.5, 0.6]:
@@ -86,19 +82,17 @@ tt = pd.DataFrame(rows)
 print(tt.round(3).to_string(index=False))
 S["threshold_tradeoff"] = tt.to_dict(orient="records")
 
-# 4) simple rule from the depth-2 tree, evaluated on OOF-free training fit (descriptive only)
 rule = ((tr.surface_debris > 9.49) | (tr.inspection_season == "summer")).astype(int)
 S["rule_train_bacc"] = float(((rule == 1) & (tr.failure == 1)).sum() / tr.failure.sum() / 2 +
                              ((rule == 0) & (tr.failure == 0)).sum() / (tr.failure == 0).sum() / 2)
 print("rule 'debris>9.49 or summer' train balanced acc: %.3f" % S["rule_train_bacc"])
 
-# 5) misclassified test rows in detail
 tp_ = pd.read_csv(out / "test_predictions.csv")
 mis = tp_[tp_.pred != tp_.failure]
 print(mis[["inspector_id", "inspection_season", "surface_debris", "asset_density", "recent_precipitation",
            "infrastructure_age", "material_flexibility", "p", "failure"]].round(3).to_string())
 S["test_misclassified"] = mis[["inspection_season", "surface_debris", "p", "failure"]].round(3).to_dict(orient="records")
-# season-level medians for context
+
 print(tr.groupby("failure")[["surface_debris", "asset_density"]].median())
 json.dump(S, open(out / "summary.json", "w"), indent=1, default=float)
 print("updated summary.json")
