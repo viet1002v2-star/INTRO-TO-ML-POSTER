@@ -9,4 +9,4 @@ python -I src/final.py   data/urbandata.csv results   # selection, threshold, si
 python -I src/extra.py   data/urbandata.csv results   # re-splits, PCA, minimal models
 ```
 
-The data file is not included; see `data/README.md`.
+
