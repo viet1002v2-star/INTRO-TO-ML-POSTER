@@ -1,15 +1,12 @@
-# data are not redistributed (see data/README.md)
+# Local data files
 data/*.csv
+
 # Python
 __pycache__/
 *.pyc
-# run logs
+.venv/
+venv/
+
+# Local experimental outputs
 results/logs/
-# LaTeX build files (poster.pdf itself is committed)
-poster/*.aux
-poster/*.log
-poster/*.nav
-poster/*.out
-poster/*.snm
-poster/*.toc
-poster/*_pos.*
+rerun_results/
